@@ -10,6 +10,7 @@ import { logger } from '../runtime/logger.ts';
 import type { MwnProvider } from '../wikis/mwnProvider.ts';
 import { sessionLiveness } from './liveness.ts';
 import { loginViaOfficialPage } from './passportLogin.ts';
+import type { SessionRecord } from './sessionFile.ts';
 import { removeSessionFile, writeSessionFile } from './sessionFile.ts';
 
 interface LoginGate {
@@ -18,7 +19,9 @@ interface LoginGate {
     /** 强制重新登录：复位登录态后启动登录流程，供会话失效时使用。 */
     restartLogin(): { ready: boolean; message: string };
     /** 清除已存会话并复位登录态，供 logout 使用。 */
-    forget(): Promise<void>;
+    forget(files?: Iterable<string>): Promise<void>;
+    /** Capture the logout generation before opening the browser. */
+    sessionWriter(): (file: string, record: SessionRecord) => Promise<boolean>;
     /** 标记为已登录，由启动期会话校验通过时调用。 */
     markLoggedIn(): void;
     /** 标记为已登录并记录身份，供登录成功后调用。 */
@@ -70,6 +73,32 @@ class LoginGateImpl implements LoginGate {
     private noBrowser = false;
     /** 每次 forget 递增：用于丢弃登录中途已失效的在途结果。 */
     private attempt = 0;
+    private sessionIo: Promise<void> = Promise.resolve();
+
+    private serialize<T>(operation: () => Promise<T>): Promise<T> {
+        const result = this.sessionIo.then(operation);
+        this.sessionIo = result.then(
+            () => undefined,
+            () => undefined,
+        );
+        return result;
+    }
+
+    public sessionWriter(): (file: string, record: SessionRecord) => Promise<boolean> {
+        const attempt = this.attempt;
+        return (file, record) =>
+            this.serialize(async () => {
+                if (attempt !== this.attempt) {
+                    return false;
+                }
+                await writeSessionFile(file, record);
+                if (attempt !== this.attempt) {
+                    return false;
+                } // The queued logout removes this file.
+                this.markAuthenticated(record.userId);
+                return true;
+            });
+    }
 
     public constructor(
         private readonly sessionFile: string = DEFAULT_SESSION_FILE,
@@ -137,7 +166,7 @@ class LoginGateImpl implements LoginGate {
     }
 
     private async startLogin(): Promise<boolean> {
-        const attempt = this.attempt;
+        const persist = this.sessionWriter();
         // 会话曾被判失效时先复位，否则后续 assertAlive 仍会拒绝。
         sessionLiveness.reset();
 
@@ -157,10 +186,6 @@ class LoginGateImpl implements LoginGate {
 
         try {
             const result = await started;
-            if (attempt !== this.attempt) {
-                logger.info('login gate: discarding stale login result');
-                return false;
-            }
             if (!result.cookie) {
                 logger.error('login gate: login returned an empty cookie');
                 return false;
@@ -169,20 +194,16 @@ class LoginGateImpl implements LoginGate {
                 logger.error('login gate: no bilibili user id returned');
                 return false;
             }
-            await writeSessionFile(this.sessionFile, {
+            const saved = await persist(this.sessionFile, {
                 passportCookie: result.cookie,
                 // 留空：api.php 直接接受 passport cookie。
                 wikiCookie: '',
                 userId: result.userId,
                 savedAt: Date.now(),
             });
-            // 写盘期间被 forget 时，刚写的文件属于过期结果，一并清掉。
-            if (attempt !== this.attempt) {
-                await removeSessionFile(this.sessionFile).catch(() => undefined);
-                logger.info('login gate: discarding stale login result written during logout');
+            if (!saved) {
                 return false;
             }
-            this.markAuthenticated(result.userId);
             logger.info(`login gate: logged in as ${result.userId}`);
             return true;
         } catch (err) {
@@ -193,7 +214,7 @@ class LoginGateImpl implements LoginGate {
         }
     }
 
-    public async forget(): Promise<void> {
+    public async forget(files: Iterable<string> = []): Promise<void> {
         this.loggedIn = false;
         this.noBrowser = false;
         // 递增代数：在途登录的结果不再生效。
@@ -201,7 +222,16 @@ class LoginGateImpl implements LoginGate {
         this.inflight = null;
         sessionLiveness.reset();
         this.mwnProvider?.invalidatePassportSession();
-        await removeSessionFile(this.sessionFile).catch(() => undefined);
+        await this.serialize(async () => {
+            const paths = new Set([this.sessionFile, ...files]);
+            const results = await Promise.allSettled(
+                [...paths].map(file => removeSessionFile(file)),
+            );
+            const failed = results.find(result => result.status === 'rejected');
+            if (failed?.status === 'rejected') {
+                throw failed.reason;
+            }
+        });
     }
 }
 

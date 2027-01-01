@@ -199,3 +199,23 @@ describe('find-replace 豁免', () => {
         expect(submitted[0].baserevid).toBe(5);
     });
 });
+
+it('rejects replay with the original revision even when the replacement still matches', async () => {
+    const args = {
+        title: 'P',
+        operation: 'find-replace' as const,
+        find: 'cat',
+        replaceWith: 'blackcat',
+        latestId: 5,
+    };
+    const page = (revid: number, content: string) => ({
+        pageid: 1,
+        title: 'P',
+        revisions: [{ revid, content }],
+    });
+    const first = await run(args, page(5, 'cat'));
+    expect(first.submitted[0]).toMatchObject({ text: 'blackcat', baserevid: 5 });
+    const retry = await run(args, page(6, 'blackcat'));
+    expect(envelopeOf(retry.result).category).toBe('conflict');
+    expect(retry.submitted).toHaveLength(0);
+});

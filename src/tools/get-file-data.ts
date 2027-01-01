@@ -157,13 +157,8 @@ const getFileData: Tool<typeof inputSchema> = {
         }
 
         // 确认取得的字节确实是图片后再输出 image 块。
-        const mimeType =
-            fetched.contentType !== undefined && fetched.contentType.startsWith('image/')
-                ? fetched.contentType
-                : isImageMime
-                  ? info.mime
-                  : undefined;
-        if (mimeType === undefined) {
+        const mimeType = fetched.contentType ?? info.mime;
+        if (!mimeType?.startsWith('image/')) {
             return ctx.format.invalidInput(
                 `Fetched data for "${title}" is not an image (${fetched.contentType ?? info.mime ?? 'unknown type'}). Use get-file for its download URL.`,
             );

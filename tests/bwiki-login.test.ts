@@ -10,7 +10,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loginMutex } from '../src/bwiki/loginGate.ts';
+import { LoginGateImpl, loginMutex } from '../src/bwiki/loginGate.ts';
 import { loginViaOfficialPage } from '../src/bwiki/passportLogin.ts';
 import type { WikiConfig } from '../src/config/loadConfig.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
@@ -80,15 +80,20 @@ const wikiConfig = (key: string, session: string): WikiConfig => ({
 const makeCtx = (
     registry: WikiRegistryImpl,
     defaultKey: string,
-    markAuthenticated: ReturnType<typeof vi.fn>,
-): ToolContext =>
-    ({
+    markAuthenticated: (uid: string) => void,
+): ToolContext => {
+    const loginGate = new LoginGateImpl(sessionFile);
+    vi.spyOn(loginGate, 'markAuthenticated').mockImplementation(uid => {
+        markAuthenticated(uid);
+    });
+    return {
         wikis: registry,
         activeWiki: new ActiveWikiImpl(defaultKey, registry),
-        loginGate: { markAuthenticated },
+        loginGate,
         logger,
         format: new ResponseFormatterImpl(),
-    }) as unknown as ToolContext;
+    } as unknown as ToolContext;
+};
 
 const envelopeOf = (result: {
     content: Array<{ type: string; text?: string }>;
@@ -149,6 +154,20 @@ describe('bwiki-login', () => {
             savedAt: expect.any(Number),
         });
         expect(markAuthenticated).toHaveBeenCalledWith('100000000');
+    });
+
+    it('discards an explicit browser login that finishes after logout', async () => {
+        const browser = deferred<{ cookie: string; userId: string }>();
+        loginMock.mockReturnValue(browser.promise);
+        const registry = new WikiRegistryImpl({ ci: wikiConfig('ci', sessionFile) }, false);
+        const markAuthenticated = vi.fn();
+        const ctx = makeCtx(registry, 'ci', markAuthenticated);
+        const login = bwikiLogin.handle({}, ctx);
+        await ctx.loginGate.forget();
+        browser.resolve({ cookie: 'SESSDATA=test', userId: '100000000' });
+        expect((await login).isError).toBe(true);
+        expect(existsSync(sessionFile)).toBe(false);
+        expect(markAuthenticated).not.toHaveBeenCalled();
     });
 
     it('BWIKI_MCP_NO_BROWSER_LOGIN=1 时返回认证错误且不开浏览器', async () => {

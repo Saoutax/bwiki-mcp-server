@@ -1,6 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { removeSessionFile } from '../bwiki/sessionFile.ts';
 import { DEFAULT_SESSION_FILE } from '../config/loadConfig.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
@@ -41,24 +40,12 @@ const bwikiLogout: Tool<typeof inputSchema> = {
             }
         }
 
-        const removed: string[] = [];
-        for (const file of files) {
-            try {
-                await removeSessionFile(file);
-                removed.push(file);
-            } catch {
-                // 删除失败的文件不出现在 `removed` 中，而非报错：
-                // 单个文件被占用不应阻止其余文件删除。
-                ctx.logger.warning(`bwiki-logout: could not remove ${file}`);
-            }
-        }
-        // 复位登录态，使后续调用重新走登录门而非继续用旧凭证。
-        await ctx.loginGate.forget();
+        await ctx.loginGate.forget(files);
         ctx.logger.info('bwiki-logout: session removed');
 
         const payload: LogoutResult = {
             message: '已登出',
-            removed,
+            removed: [...files],
         };
         return ctx.format.ok(payload);
     },

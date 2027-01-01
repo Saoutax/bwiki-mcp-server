@@ -164,6 +164,12 @@ describe('ensureLoggedIn', () => {
 });
 
 describe('forget', () => {
+    it('reports a file it could not remove', async () => {
+        const { gate } = makeGate();
+        await expect(gate.forget([dir])).rejects.toThrow();
+        expect(gate.isLoggedIn()).toBe(false);
+    });
+
     it('删除会话文件并复位登录态', async () => {
         const { gate, invalidatePassportSession } = makeGate();
         await writeFile(sessionFile, JSON.stringify({ userId: '100' }), 'utf8');
