@@ -21,6 +21,7 @@ interface SiteInfoApiResponse {
             string,
             { id?: number; name?: string; canonical?: string; content?: boolean }
         >;
+        extensiontags?: string[];
         namespacealiases?: { id?: number; alias?: string }[];
     };
 }
@@ -47,7 +48,7 @@ const fetchSiteInfo = async (ctx: ToolContext, wikiKey: string): Promise<SiteInf
         const response = (await mwn.request({
             action: 'query',
             meta: 'siteinfo',
-            siprop: 'general|rightsinfo|namespaces|namespacealiases',
+            siprop: 'general|rightsinfo|namespaces|namespacealiases|extensiontags',
             formatversion: '2',
         })) as SiteInfoApiResponse;
 
@@ -70,6 +71,7 @@ const fetchSiteInfo = async (ctx: ToolContext, wikiKey: string): Promise<SiteInf
         const maxuploadsize = readMaxUploadSize(general.maxuploadsize);
 
         const resolved: SiteInfo = {
+            extensionTags: response.query?.extensiontags?.map(tag => tag.replace(/^<|>$/gu, '')),
             server: normalizeServer(general.server),
             articlepath:
                 typeof general.articlepath === 'string'

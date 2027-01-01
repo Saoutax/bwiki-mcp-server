@@ -387,6 +387,10 @@ CI 在 Node 22/24/26 上运行 lint、format check、typecheck、build 与 vites
 - `.github/workflows/` — CI 与 release-please 工作流。
 - `release-please-config.json` / `.release-please-manifest.json` — release-please 配置与版本基线。
 
+## 按模板参数编辑
+
+先调用 `get-template-parameters`（例如 `{"title":"角色","template":"角色信息框"}`），得到按源码顺序编号的模板、参数和 `latestRevisionId`。再调用 `update-template-parameter`，传入同一标题、模板名与 `latestId`、参数名 `parameter` 和新值 `value`。例如要修改第二个模板中的职业，使用 `"occurrence":2,"parameter":"职业","value":"法师"`。空串保留空参数，`null` 则删除参数。只处理直接写在页面源码里的调用，不展开模板、不跟随重定向。
+
 ## 许可
 
-MIT。`src/` 的部分代码改编自 [MediaWiki-MCP-Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server)，该项目的许可同样是 MIT。
+组合发行版使用 [GPL-3.0-or-later](LICENSE)。原有 MIT 代码保留 [aspd199](LICENSES/aspd199-MIT.txt) 和 [Professional Wiki](src/LICENSE) 的版权与许可；[WikiParser-Template](LICENSES/wikiparser-template.txt) 保留其原许可。每次正式发布的源码可在本仓库对应版本的 Git 标签下载，构建步骤见上文。解析器 2.4.0 的[对应源码](https://github.com/bhsd-harry/wikiparser-node/tree/9b1b579bfac60dc144c35abdc8b05d53352ded5d)和其他依赖版本见锁文件。

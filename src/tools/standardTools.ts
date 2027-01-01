@@ -23,6 +23,7 @@ import { parseWikitext } from './parse-wikitext.ts';
 import { protectPage } from './protect-page.ts';
 import { searchPageByPrefix } from './search-page-by-prefix.ts';
 import { searchPage } from './search-page.ts';
+import { getTemplateParameters, updateTemplateParameter } from './template-parameters.ts';
 import { undeletePage } from './undelete-page.ts';
 import { updateFileFromUrl } from './update-file-from-url.ts';
 import { updateFile } from './update-file.ts';
@@ -41,6 +42,8 @@ import { whoami } from './whoami.ts';
 const standardTools: Tool<any>[] = [
     getPage,
     getPages,
+    getTemplateParameters,
+    updateTemplateParameter,
     getPageHistory,
     getRecentChanges,
     searchPage,
