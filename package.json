@@ -41,7 +41,7 @@
     "ipaddr.js": "^2.5.0",
     "mwn": "^3.0.3",
     "node-fetch": "^3.3.2",
-    "puppeteer-core": "^25.15.0",
+    "puppeteer-core": "^26.0.0",
     "types-mediawiki-api": "^2.1.0",
     "wikiparser-template": "2.4.0",
     "zod": "^4.6.7"
