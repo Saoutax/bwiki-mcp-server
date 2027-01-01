@@ -1,6 +1,7 @@
 import type { TranscludeToken } from 'wikiparser-template';
 import parserExports = require('wikiparser-template');
 import { z } from 'zod';
+import { DEFAULT_CONTENT_MAX_BYTES } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
 import { resolveSiteInfo } from '../wikis/siteInfo.ts';
@@ -46,6 +47,9 @@ const load = async (ctx: ToolContext, title: string, template: string) => {
     const mwn = await ctx.mwn();
     const page = await mwn.read(title, { rvprop: 'ids|content|contentmodel', redirects: false });
     const rev = page.revisions?.[0];
+    if (page.invalid) {
+        return { error: ctx.format.invalidInput('Invalid page title: ' + title) };
+    }
     if (page.missing) {
         return { error: ctx.format.notFound('Page not found: ' + title) };
     }
@@ -56,6 +60,15 @@ const load = async (ctx: ToolContext, title: string, template: string) => {
     }
     if (rev.contentmodel !== 'wikitext') {
         return { error: ctx.format.invalidInput('Only wikitext pages are supported.') };
+    }
+    // A dense AST can block the entire stdio server; apply the existing default
+    // content budget as a fixed parsing limit, without truncating editable text.
+    if (Buffer.byteLength(rev.content, 'utf8') > DEFAULT_CONTENT_MAX_BYTES) {
+        return {
+            error: ctx.format.invalidInput(
+                'Page source exceeds the 75000-byte template parsing limit. To avoid blocking other calls, no partial template parse or edit was attempted. Use get-page and update-page instead.',
+            ),
+        };
     }
     const site = await resolveSiteInfo(ctx, ctx.activeWiki.get().key);
     if (!site.extensionTags) {
@@ -76,7 +89,7 @@ const load = async (ctx: ToolContext, title: string, template: string) => {
 const getTemplateParameters: Tool<typeof readSchema> = {
     name: 'get-template-parameters',
     description:
-        'Read literal invocations of one template, including nested invocations, in page source order. Returns the revision ID for a targeted edit. Does not expand redirects or templates.',
+        'Read literal invocations of one template, including nested invocations, in page source order. Returns the revision ID for a targeted edit. Does not expand redirects or templates. Page source must be at most 75000 UTF-8 bytes.',
     annotations: { readOnlyHint: true },
     inputSchema: readSchema,
     async handle({ title, template }, ctx) {
@@ -98,10 +111,18 @@ const getTemplateParameters: Tool<typeof readSchema> = {
 const updateTemplateParameter: Tool<typeof editSchema> = {
     name: 'update-template-parameter',
     description:
-        'Set or remove one named parameter on one literal template invocation. Supply the revision returned by get-template-parameters. Positional arguments and duplicate parameter names are not changed.',
+        'Set or remove one named parameter on one literal template invocation. Supply the revision returned by get-template-parameters. Positional arguments and duplicate parameter names are not changed. Page source and replacement parameter must each be at most 75000 UTF-8 bytes.',
     annotations: { readOnlyHint: false, destructiveHint: true },
     inputSchema: editSchema,
     async handle({ title, template, occurrence, parameter, value, latestId, comment }, ctx) {
+        if (
+            value !== null &&
+            Buffer.byteLength(parameter + value, 'utf8') > DEFAULT_CONTENT_MAX_BYTES
+        ) {
+            return ctx.format.invalidInput(
+                'Replacement parameter exceeds the 75000-byte template parsing limit.',
+            );
+        }
         const r = await load(ctx, title, template);
         if (r.error) {
             return r.error;

@@ -1,16 +1,20 @@
 import { expect, it, vi } from 'vitest';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
+import { DEFAULT_CONTENT_MAX_BYTES } from '../src/results/truncation.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
 import {
     getTemplateParameters,
     updateTemplateParameter,
 } from '../src/tools/template-parameters.ts';
+import { resolveSiteInfo } from '../src/wikis/siteInfo.ts';
+import { SiteInfoCacheImpl } from '../src/wikis/siteInfoCache.ts';
 const selector = { title: 'Example', template: 'Box', latestId: 9, parameter: 'name' };
-const fixture = (content: string) => {
+const fixture = (content: string, invalid = false) => {
     const submit = vi.fn(async () => ({
         edit: { result: 'Success', title: 'Example', newrevid: 10 },
     }));
     const read = vi.fn(async () => ({
+        invalid,
         revisions: [{ revid: 9, contentmodel: 'wikitext', content }],
     }));
     const ctx = {
@@ -82,3 +86,53 @@ it.each([
         expect(submit).not.toHaveBeenCalled();
     },
 );
+
+it('classifies an invalid title without writing', async () => {
+    const { ctx, submit } = fixture('', true);
+    const result = await updateTemplateParameter.handle({ ...selector, value: 'x' }, ctx);
+    expect(result.content).toEqual([
+        {
+            type: 'text',
+            text: JSON.stringify({
+                category: 'invalid_input',
+                message: 'Invalid page title: Example',
+            }),
+        },
+    ]);
+    expect(submit).not.toHaveBeenCalled();
+});
+it('refuses oversized page source and replacement in bytes', async () => {
+    const oversized = '中'.repeat(DEFAULT_CONTENT_MAX_BYTES / 3 + 1);
+    const { ctx, submit } = fixture(oversized);
+    expect((await getTemplateParameters.handle(selector, ctx)).isError).toBe(true);
+    expect((await updateTemplateParameter.handle({ ...selector, value: 'new' }, ctx)).isError).toBe(
+        true,
+    );
+    const small = fixture('{{Box}}');
+    expect(
+        (await updateTemplateParameter.handle({ ...selector, value: oversized }, small.ctx))
+            .isError,
+    ).toBe(true);
+    expect(submit).not.toHaveBeenCalled();
+    expect(small.submit).not.toHaveBeenCalled();
+});
+it('caches partial site info only for the existing retry interval', async () => {
+    let time = 0;
+    const cache = new SiteInfoCacheImpl(() => time);
+    const general = { server: 'https://example.org', articlepath: '/wiki/$1' };
+    const request = vi
+        .fn()
+        .mockResolvedValueOnce({ query: { general } })
+        .mockResolvedValueOnce({ query: { general, extensiontags: ['<ref>'] } });
+    const ctx = {
+        mwn: async () => ({ request }),
+        wikis: { get: () => undefined },
+        siteInfoCache: cache,
+    } as unknown as ToolContext;
+    expect((await resolveSiteInfo(ctx, 'demo')).extensionTags).toBeUndefined();
+    expect(cache.isFresh('demo')).toBe(true);
+    time = 60001;
+    expect(cache.isFresh('demo')).toBe(false);
+    expect((await resolveSiteInfo(ctx, 'demo')).extensionTags).toEqual(['ref']);
+    expect(request).toHaveBeenCalledTimes(2);
+});

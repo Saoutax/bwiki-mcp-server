@@ -93,6 +93,10 @@ const fetchSiteInfo = async (ctx: ToolContext, wikiKey: string): Promise<SiteInf
             ...(Object.keys(namespaceCanonical).length > 0 ? { namespaceCanonical } : {}),
         };
         ctx.siteInfoCache.set(wikiKey, resolved);
+        if (resolved.extensionTags === undefined) {
+            // Other site metadata remains useful; retry incomplete parser configuration sooner.
+            ctx.siteInfoCache.deferRefetch(wikiKey);
+        }
         return resolved;
     } catch {
         return fallBack();

@@ -389,7 +389,7 @@ CI 在 Node 22/24/26 上运行 lint、format check、typecheck、build 与 vites
 
 ## 按模板参数编辑
 
-先调用 `get-template-parameters`（例如 `{"title":"角色","template":"角色信息框"}`），得到按源码顺序编号的模板、参数和 `latestRevisionId`。再调用 `update-template-parameter`，传入同一标题、模板名与 `latestId`、参数名 `parameter` 和新值 `value`。例如要修改第二个模板中的职业，使用 `"occurrence":2,"parameter":"职业","value":"法师"`。空串保留空参数，`null` 则删除参数。只处理直接写在页面源码里的调用，不展开模板、不跟随重定向。
+先调用 `get-template-parameters`（例如 `{"title":"角色","template":"角色信息框"}`），得到按源码顺序编号的模板、参数和 `latestRevisionId`。再调用 `update-template-parameter`，传入同一标题、模板名与 `latestId`、参数名 `parameter` 和新值 `value`。例如要修改第二个模板中的职业，使用 `"occurrence":2,"parameter":"职业","value":"法师"`。空串保留空参数，`null` 则删除参数。只处理直接写在页面源码里的调用，不展开模板、不跟随重定向。为避免密集 AST 解析阻塞其他工具调用，页面源码及新参数分别限制为 75,000 UTF-8 字节（与默认读取预算一致）；超限直接报错，不会截断内容或提交编辑。
 
 ## 许可
 
