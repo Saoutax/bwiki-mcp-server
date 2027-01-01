@@ -25,6 +25,7 @@
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
         "prepack": "pnpm run build",
+        "release": "bumpp",
         "start": "node dist/stdio.js",
         "test": "vitest run",
         "test:boot-session": "node scripts/probe-liveness.mjs",
@@ -45,6 +46,8 @@
     "devDependencies": {
         "@modelcontextprotocol/sdk": "^1.17.0",
         "@types/node": "^22.10.0",
+        "bumpp": "^12.3.0",
+        "changelogen": "^0.6.2",
         "esbuild": "^0.28.2",
         "oxfmt": "^0.84.0",
         "oxlint": "^1.93.0",
