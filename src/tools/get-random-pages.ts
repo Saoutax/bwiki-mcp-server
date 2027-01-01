@@ -26,7 +26,7 @@ const inputSchema = {
             "Namespace ID to sample from (0 is the main namespace). get-site-info lists a wiki's namespace IDs and their localized names.",
         ),
     filter: z
-        .nativeEnum(RandomFilter)
+        .enum(RandomFilter)
         .default(RandomFilter.nonredirects)
         .describe('Restrict the sample to redirects, to non-redirects, or to all pages'),
     limit: z

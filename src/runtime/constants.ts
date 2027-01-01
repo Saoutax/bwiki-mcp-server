@@ -16,8 +16,10 @@ const CHROME_USER_AGENT =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
     '(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 
-const resolveUserAgent = (env: NodeJS.ProcessEnv): string =>
-    env.MCP_USER_AGENT?.trim() || CHROME_USER_AGENT;
+const resolveUserAgent = (env: NodeJS.ProcessEnv): string => {
+    const value = env.MCP_USER_AGENT?.trim();
+    return value?.length ? value : CHROME_USER_AGENT;
+};
 
 /**
  * 由 API 地址推导 Referer，指向站点自身。

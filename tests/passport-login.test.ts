@@ -15,9 +15,17 @@ import {
     extractLoginCookies,
     findBrowser,
     loginViaOfficialPage,
-} from '../src/bwiki/passportLogin.ts';
+} from '../src/bwiki/passport-login.ts';
 
-const { launchMock } = vi.hoisted(() => ({ launchMock: vi.fn() }));
+const { launchMock } = vi.hoisted(() => ({
+    launchMock: vi.fn<
+        () => Promise<{
+            newPage: () => Promise<unknown>;
+            cookies: () => Promise<unknown[]>;
+            close: () => Promise<void>;
+        }>
+    >(),
+}));
 
 vi.mock('puppeteer-core', () => ({ default: { launch: launchMock } }));
 
@@ -102,14 +110,14 @@ describe('loginViaOfficialPage', () => {
         vi.stubEnv('BWIKI_MCP_BROWSER_PATH', process.execPath);
         const before = new Set(await loginProfileDirs());
 
-        const page = { goto: vi.fn(async () => undefined) };
+        const page = { goto: vi.fn<() => Promise<void>>(async () => undefined) };
         const browser = {
-            newPage: vi.fn(async () => page),
-            cookies: vi.fn(async () => [
+            newPage: vi.fn<() => Promise<unknown>>(async () => page),
+            cookies: vi.fn<() => Promise<unknown[]>>(async () => [
                 { name: 'SESSDATA', value: 'abc', domain: '.bilibili.com' },
                 { name: 'DedeUserID', value: '100000000', domain: '.bilibili.com' },
             ]),
-            close: vi.fn(async () => undefined),
+            close: vi.fn<() => Promise<void>>(async () => undefined),
         };
         launchMock.mockResolvedValue(browser);
 
@@ -140,11 +148,11 @@ describe('loginViaOfficialPage', () => {
         vi.stubEnv('BWIKI_MCP_BROWSER_PATH', process.execPath);
         const before = new Set(await loginProfileDirs());
         const browser = {
-            newPage: vi.fn(async () => {
+            newPage: vi.fn<() => Promise<unknown>>(async () => {
                 throw new Error('page boom');
             }),
-            cookies: vi.fn(async () => []),
-            close: vi.fn(async () => undefined),
+            cookies: vi.fn<() => Promise<unknown[]>>(async () => []),
+            close: vi.fn<() => Promise<void>>(async () => undefined),
         };
         launchMock.mockResolvedValue(browser);
 
@@ -157,9 +165,11 @@ describe('loginViaOfficialPage', () => {
         vi.stubEnv('BWIKI_MCP_BROWSER_PATH', process.execPath);
         const before = new Set(await loginProfileDirs());
         const browser = {
-            newPage: vi.fn(async () => ({ goto: vi.fn(async () => undefined) })),
-            cookies: vi.fn(async () => []),
-            close: vi.fn(async () => undefined),
+            newPage: vi.fn<() => Promise<unknown>>(async () => ({
+                goto: vi.fn<() => Promise<void>>(async () => undefined),
+            })),
+            cookies: vi.fn<() => Promise<unknown[]>>(async () => []),
+            close: vi.fn<() => Promise<void>>(async () => undefined),
         };
         launchMock.mockResolvedValue(browser);
         // 每次取时间跳 1e6 毫秒：算出截止点后的下一次判断必然越过它。

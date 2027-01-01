@@ -41,7 +41,7 @@ const inputSchema = {
             'Wiki page title to find references to (the link target). A File title when type is fileusage.',
         ),
     type: z
-        .nativeEnum(LinkType)
+        .enum(LinkType)
         .default(LinkType.wikilinks)
         .describe(
             'Inbound relationship to list: wikilinks (pages that link to the target), transclusions (pages that embed it), or fileusage (pages that display it)',
@@ -51,7 +51,7 @@ const inputSchema = {
         .optional()
         .describe('Namespace IDs to filter the referencing pages by'),
     filter: z
-        .nativeEnum(RedirectFilter)
+        .enum(RedirectFilter)
         .default(RedirectFilter.all)
         .describe('Filter the referencing pages by redirect status'),
     expandRedirects: z

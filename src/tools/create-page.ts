@@ -3,7 +3,7 @@ import type { ApiEditPageParams } from 'types-mediawiki-api';
 import { z } from 'zod';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { MODERATION_WRITE_NOTICE } from '../services/moderationService.ts';
+import { MODERATION_WRITE_NOTICE } from '../services/moderation-service.ts';
 import { buildPageUrl, formatEditComment } from '../wikis/utils.ts';
 
 const inputSchema = {

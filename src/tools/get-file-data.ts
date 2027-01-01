@@ -1,12 +1,12 @@
 import type { CallToolResult, ImageContent, TextContent } from '@modelcontextprotocol/server';
 import type { ApiPage, ImageInfo } from 'mwn';
 import { z } from 'zod';
-import { fetchGuardedBytes, FileTooLargeError } from '../httpFetch.ts';
+import { fetchGuardedBytes, FileTooLargeError } from '../http-fetch.ts';
 import type { ToolContext } from '../runtime/context.ts';
-import { getRequestSignal } from '../runtime/requestContext.ts';
+import { getRequestSignal } from '../runtime/request-context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { toNamespaceTitle } from '../wikis/titlePrefix.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { toNamespaceTitle } from '../wikis/title-prefix.ts';
 
 const DEFAULT_IMAGE_WIDTH = 1024;
 const DEFAULT_TEXT_WIDTH = 512;
@@ -102,7 +102,8 @@ const getFileData: Tool<typeof inputSchema> = {
             thumbwidth?: number;
             thumbheight?: number;
         };
-        const isImageMime = typeof info.mime === 'string' && info.mime.startsWith('image/');
+        const isImageMime =
+            typeof info.mime === 'string' && info.mime.toLowerCase().startsWith('image/');
         let fetchUrl: string | undefined;
         if (typeof thumb.thumburl === 'string' && thumb.thumburl !== '') {
             fetchUrl = thumb.thumburl;
@@ -157,7 +158,7 @@ const getFileData: Tool<typeof inputSchema> = {
         }
 
         // 确认取得的字节确实是图片后再输出 image 块。
-        const mimeType = fetched.contentType ?? info.mime;
+        const mimeType = (fetched.contentType ?? info.mime)?.toLowerCase();
         if (!mimeType?.startsWith('image/')) {
             return ctx.format.invalidInput(
                 `Fetched data for "${title}" is not an image (${fetched.contentType ?? info.mime ?? 'unknown type'}). Use get-file for its download URL.`,

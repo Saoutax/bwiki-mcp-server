@@ -5,33 +5,29 @@
  * 前者要改标题，后者要改工具。故必须报 invalid_input，不能报 not_found。
  */
 
-import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { Mwn } from 'mwn';
 import { describe, expect, it } from 'vitest';
-import { ContentFormat } from '../src/results/contentFormat.ts';
+import { ContentFormat } from '../src/results/content-format.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
 import { getPageHistory } from '../src/tools/get-page-history.ts';
 import { getPage } from '../src/tools/get-page.ts';
+import { errorEnvelope, stubMwn, testContext } from './fixtures/wiki.ts';
 
 const makeCtx = (mwn: Mwn): ToolContext =>
-    ({ mwn: async () => mwn, format: new ResponseFormatterImpl() }) as unknown as ToolContext;
+    testContext({ mwn: async () => mwn, format: new ResponseFormatterImpl() });
 
-const envelopeOf = (result: CallToolResult): { category: string; message: string } => {
-    const block = result.content[0];
-    const text = block !== undefined && 'text' in block ? String(block.text) : '';
-    return JSON.parse(text) as { category: string; message: string };
-};
+const envelopeOf = errorEnvelope;
 
 describe('get-page 无效标题', () => {
     it('报 invalid_input 而不是 not_found', async () => {
         let readTitle: string | undefined;
-        const mwn = {
+        const mwn = stubMwn({
             read: async (title: string) => {
                 readTitle = title;
                 return { invalid: true, title };
             },
-        } as unknown as Mwn;
+        });
 
         const result = await getPage.handle(
             {
@@ -53,9 +49,9 @@ describe('get-page 无效标题', () => {
     });
 
     it('missing 仍报 not_found', async () => {
-        const mwn = {
+        const mwn = stubMwn({
             read: async () => ({ missing: true, title: 'Nope' }),
-        } as unknown as Mwn;
+        });
 
         const result = await getPage.handle(
             {
@@ -75,9 +71,9 @@ describe('get-page 无效标题', () => {
 
 describe('get-page-history 无效标题', () => {
     it('报 invalid_input 而不是 not_found', async () => {
-        const mwn = {
+        const mwn = stubMwn({
             request: async () => ({ query: { pages: [{ invalid: true, title: '[' }] } }),
-        } as unknown as Mwn;
+        });
 
         const result = await getPageHistory.handle(
             { title: '[', olderThan: undefined, newerThan: undefined, filter: undefined },
@@ -92,9 +88,9 @@ describe('get-page-history 无效标题', () => {
     });
 
     it('missing 仍报 not_found', async () => {
-        const mwn = {
+        const mwn = stubMwn({
             request: async () => ({ query: { pages: [{ missing: true, title: 'Nope' }] } }),
-        } as unknown as Mwn;
+        });
 
         const result = await getPageHistory.handle(
             { title: 'Nope', olderThan: undefined, newerThan: undefined, filter: undefined },

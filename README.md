@@ -308,7 +308,7 @@ BWiki 安装了 Moderation。账号没有 `skip-moderation` 权限时，编辑�
 - Windows：`%APPDATA%\bwiki-mcp-server\session.json`
 - 其他平台：`~/.config/bwiki-mcp-server/session.json`
 
-`bwiki-logout` 会删除它。会话就是普通文件，请像对待其他凭证一样对待它。
+`bwiki-logout` 会删除它。会话就是普通文件，请像对待其他凭证一样对待它。请勿同时执行命令行与 MCP 中彼此相反的登录、登出操作；应先等前一个操作完成。
 
 ### 会话失效时会怎样
 
@@ -383,10 +383,14 @@ CI 在 Node 22/24/26 上运行 lint、format check、typecheck、build 与 vites
 - `tests/` — vitest 单元测试，直接导入 `src/`，离线运行。
 - `scripts/` — 构建脚本与需要真实会话/网络的手工探针。
 - `docs/` — 登录方案、mwn 兼容性、会话失效处理的结论记录。
-- `.oxlintrc.json` / `.oxfmtrc.json` — lint 与格式化配置。
+- `oxlint.config.ts` / `oxfmt.config.ts` — 使用 `@saoutax/config` 的 lint 与格式化配置。
 - `.github/workflows/` — CI 与标签发布工作流。
 - `bump.config.ts` — 版本号、变更日志和 Git 标签配置。
 
+## 按模板参数编辑
+
+先调用 `get-template-parameters`（例如 `{"title":"角色","template":"角色信息框"}`），得到按源码顺序编号的模板、参数和 `latestRevisionId`。再调用 `update-template-parameter`，传入同一标题、模板名与 `latestId`、参数名 `parameter` 和新值 `value`。例如要修改第二个模板中的职业，使用 `"occurrence":2,"parameter":"职业","value":"法师"`。空串保留空参数，`null` 则删除参数。只处理直接写在页面源码里的调用，不展开模板、不跟随重定向。为避免密集 AST 解析阻塞其他工具调用，页面源码及新参数分别限制为 75,000 UTF-8 字节（与默认读取预算一致）；超限直接报错，不会截断内容或提交编辑。
+
 ## 许可
 
-MIT。`src/` 的部分代码改编自 [MediaWiki-MCP-Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server)，该项目的许可同样是 MIT。
+组合发行版使用 [GPL-3.0-or-later](LICENSE)。原有 MIT 代码保留 [aspd199](LICENSES/aspd199-MIT.txt) 和 [Professional Wiki](src/LICENSE) 的版权与许可；[WikiParser-Template](LICENSES/wikiparser-template.txt) 保留其原许可。每次正式发布的源码可在本仓库对应版本的 Git 标签下载，构建步骤见上文。解析器 2.4.0 的[对应源码](https://github.com/bhsd-harry/wikiparser-node/tree/9b1b579bfac60dc144c35abdc8b05d53352ded5d)和其他依赖版本见锁文件。

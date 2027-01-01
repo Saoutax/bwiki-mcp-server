@@ -35,7 +35,7 @@ const formatPayload = (data: unknown): string => {
 
 const humanizeKey = (key: string): string => {
     const words = key
-        .replace(/([A-Z])/g, ' $1')
+        .replaceAll(/([A-Z])/g, ' $1')
         .trim()
         .split(/\s+/);
     return words
@@ -104,7 +104,7 @@ const renderField = (label: string, value: unknown, indent: string): string => {
         return `${prefix}\n${renderArray(value, indent)}`;
     }
     if (isPlainObject(value)) {
-        return `${prefix}\n${renderObject(value, indent + '  ')}`;
+        return `${prefix}\n${renderObject(value, `${indent}  `)}`;
     }
     return `${prefix} ${stringifyUnknown(value)}`;
 };

@@ -1,5 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/server';
-import type { RegisteredTool } from '@modelcontextprotocol/server';
+import { McpServer, type RegisteredTool } from '@modelcontextprotocol/server';
 import { registerAllResources } from './resources/index.ts';
 import { SERVER_NAME, SERVER_VERSION } from './runtime/constants.ts';
 import type { ToolContext } from './runtime/context.ts';

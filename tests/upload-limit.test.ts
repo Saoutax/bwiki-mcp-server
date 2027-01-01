@@ -11,35 +11,34 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ApiParams } from 'mwn';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { errorEnvelope, stubMwn, testContext, wikiConfig } from './fixtures/wiki.ts';
 
-vi.mock('../src/httpFetch.ts', async importOriginal => {
-    const actual = await importOriginal<typeof import('../src/httpFetch.ts')>();
+vi.mock(import('../src/http-fetch.ts'), async importOriginal => {
+    const actual = await importOriginal();
     return {
         ...actual,
-        fetchFileBytes: vi.fn(),
+        fetchFileBytes: vi.fn<typeof fetchFileBytes>(),
         // 服务端内存上限固定为 100 MB，避免测试结果受环境变量影响。
-        resolveUploadMaxBytes: vi.fn(() => 100 * 1024 * 1024),
+        resolveUploadMaxBytes: vi.fn<() => number>(() => 100 * 1024 * 1024),
     };
 });
 
-import { DEFAULT_EDIT_SUMMARY } from '../src/config/editSummary.ts';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
-import { FileTooLargeError, fetchFileBytes } from '../src/httpFetch.ts';
+import { DEFAULT_EDIT_SUMMARY } from '../src/config/edit-summary.ts';
+import { fetchFileBytes, FileTooLargeError } from '../src/http-fetch.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
-import type { ToolContext } from '../src/runtime/context.ts';
-import type { EditService } from '../src/services/editService.ts';
+import type { EditService } from '../src/services/edit-service.ts';
 import { updateFileFromUrl } from '../src/tools/update-file-from-url.ts';
 import { updateFile } from '../src/tools/update-file.ts';
 import { uploadFileFromUrl } from '../src/tools/upload-file-from-url.ts';
 import { uploadFile } from '../src/tools/upload-file.ts';
-import type { SiteInfo } from '../src/wikis/siteInfoCache.ts';
+import type { SiteInfo } from '../src/wikis/site-info-cache.ts';
 import {
     exceedsSiteUploadLimit,
     formatByteSize,
     readMaxUploadSize,
     resolveEffectiveMaxBytes,
     siteUploadLimitMessage,
-} from '../src/wikis/uploadLimit.ts';
+} from '../src/wikis/upload-limit.ts';
 
 /** 服务端内存上限，与 httpFetch 的替身一致。 */
 const SERVER_MAX_BYTES = 100 * 1024 * 1024;
@@ -83,33 +82,30 @@ const makeCtx = (options: CtxOptions = {}) => {
     };
 
     const uploadFromUrlCalls: string[] = [];
-    const mwn = {
+    const mwn = stubMwn({
         request: async (_params: ApiParams) => ({ query: { pages: options.queryPages ?? [] } }),
         uploadFromUrl: async (url: string) => {
             uploadFromUrlCalls.push(url);
             return { result: 'Success', filename: 'X.png' };
         },
-    };
+    });
 
     const siteInfo = options.siteInfo ?? baseSiteInfo;
-    const ctx = {
+    const ctx = testContext({
         mwn: async () => mwn,
-        activeWiki: { get: () => ({ key: 'test', config: {} as unknown as WikiConfig }) },
+        activeWiki: { get: () => ({ key: 'test', config: wikiConfig }) },
         siteInfoCache: { get: () => siteInfo, isFresh: () => true },
         edit,
         format: new ResponseFormatterImpl(),
         editSummary: DEFAULT_EDIT_SUMMARY,
         uploadDirs: { list: () => options.uploadDirs ?? [] },
-    } as unknown as ToolContext;
+    });
 
     return { ctx, uploadCalls, uploadFromUrlCalls };
 };
 
 /** 解析错误结果的内容信封。 */
-const envelopeOf = (result: { content: unknown[] }): { category: string; message: string } => {
-    const first = result.content[0] as { text: string } | undefined;
-    return JSON.parse(first?.text ?? '{}') as { category: string; message: string };
-};
+const envelopeOf = errorEnvelope;
 
 let workDir = '';
 

@@ -1,5 +1,5 @@
-import type { ToolAnnotations, CallToolResult } from '@modelcontextprotocol/server';
-import type { ZodRawShape, z } from 'zod';
+import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/server';
+import type { z, ZodRawShape } from 'zod';
 import type { ToolContext } from './context.ts';
 
 interface Tool<TSchema extends ZodRawShape, TCtx extends ToolContext = ToolContext> {

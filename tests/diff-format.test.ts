@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { inlineDiffToText } from '../src/results/diffFormat.ts';
+import { inlineDiffToText } from '../src/results/diff-format.ts';
 
 const row = (cells: string): string => `<tr>${cells}</tr>`;
 const html = (...rows: string[]): string => `<table>${rows.join('')}</table>`;

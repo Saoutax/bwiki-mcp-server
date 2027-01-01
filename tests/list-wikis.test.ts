@@ -1,49 +1,32 @@
+import { describe, expect, it, vi } from 'vitest';
 /**
  * list-wikis 的载荷测试。
  *
  * 覆盖点：分页截断附标准 truncation 标记、仅配置站点的 sitename 回退
  * （siteinfo 缓存 → 配置 → 代号）。
  */
-
-import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import type { FarmWiki } from '../src/bwiki/farm.ts';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
+import type { WikiConfig } from '../src/config/load-config.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
+import { testContext } from './fixtures/wiki.ts';
 
-const { discoverFarmWikis } = vi.hoisted(() => ({ discoverFarmWikis: vi.fn() }));
+const { discoverFarmWikis } = vi.hoisted(() => ({
+    discoverFarmWikis: vi.fn<() => Promise<FarmWiki[]>>(),
+}));
 
 vi.mock('../src/bwiki/farm.ts', () => ({ discoverFarmWikis }));
 vi.mock('../src/bwiki/cookie.ts', () => ({
     readSessionFile: async () => null,
     wikiCookiePartsFor: () => [],
 }));
-vi.mock('../src/config/loadConfig.ts', () => ({
+vi.mock('../src/config/load-config.ts', () => ({
     DEFAULT_SESSION_FILE: '/nonexistent/session.json',
     loadConfigFromFile: () => ({ wikis: {} }),
 }));
 
 const { listWikis } = await import('../src/tools/list-wikis.ts');
-
-interface WikiRow {
-    key: string;
-    sitename: string;
-    configured: boolean;
-}
-
-interface ListPayload {
-    wikis: WikiRow[];
-    total: number;
-    returned: number;
-    truncated: boolean;
-    truncation?: {
-        reason: string;
-        returnedCount: number;
-        limit: number;
-        itemNoun: string;
-        narrowHint: string;
-    };
-}
 
 const configOf = (sitename: string): WikiConfig => ({
     sitename,
@@ -63,7 +46,7 @@ const makeCtx = (
     configs: Record<string, WikiConfig>,
     cachedNames: Record<string, { sitename?: string; server: string; articlepath: string }>,
 ): ToolContext =>
-    ({
+    testContext({
         wikis: {
             get: (key: string) => configs[key],
             getAll: () => configs,
@@ -83,10 +66,17 @@ const makeCtx = (
             delete: () => undefined,
         },
         format: new ResponseFormatterImpl(),
-    }) as unknown as ToolContext;
+    });
 
-const payloadOf = (result: { structuredContent?: unknown }): ListPayload =>
-    result.structuredContent as ListPayload;
+const payloadSchema = z.object({
+    wikis: z.array(z.object({ key: z.string(), sitename: z.string() })),
+    total: z.number(),
+    returned: z.number(),
+    truncated: z.boolean(),
+    truncation: z.unknown().optional(),
+});
+const payloadOf = (result: { structuredContent?: unknown }) =>
+    payloadSchema.parse(result.structuredContent);
 
 describe('分页截断', () => {
     it('超出 limit 时附 capped-no-continuation 标记', async () => {

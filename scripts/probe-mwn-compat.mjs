@@ -70,8 +70,8 @@ for (const pair of stored.passportCookie
 try {
     await bot.getSiteInfo();
     report('getSiteInfo() 执行完成', true, '（返回值按设计为 undefined，副作用是填充命名空间表）');
-} catch (err) {
-    report('getSiteInfo()', false, err.message);
+} catch (error) {
+    report('getSiteInfo()', false, error.message);
 }
 
 try {
@@ -100,8 +100,8 @@ try {
             .map(([k, v]) => `${k}=${v?.name ?? v?.id}`);
         report('namespaces 为旧的对象形状（非 v2）', false, `示例: ${sample.join(', ')}`);
     }
-} catch (err) {
-    report('siteinfo', false, err.message);
+} catch (error) {
+    report('siteinfo', false, error.message);
 }
 
 // ---------------------------------------------------------------- identity
@@ -110,8 +110,8 @@ try {
     const user = await bot.userinfo();
     const name = user?.name ?? user?.userName;
     report('userinfo() 认出 bilibili UID', /^\d{5,}$/.test(name ?? ''), `name=${name}`);
-} catch (err) {
-    report('userinfo()', false, err.message);
+} catch (error) {
+    report('userinfo()', false, error.message);
 }
 
 // ---------------------------------------------------------------- page read
@@ -124,8 +124,8 @@ try {
         typeof content === 'string' && content.length > 0,
         `长度=${typeof content === 'string' ? content.length : '(无)'}`,
     );
-} catch (err) {
-    report('read()', false, err.message);
+} catch (error) {
+    report('read()', false, error.message);
 }
 
 // ---------------------------------------------------------------- revisions (rvslots)
@@ -144,10 +144,10 @@ try {
     report(
         'prop=revisions + rvslots (v2 形状)',
         typeof text === 'string',
-        `pages[0] 存在=${!!first} 内容=${typeof text === 'string' ? text.length + '字符' : '(无)'}`,
+        `pages[0] 存在=${!!first} 内容=${typeof text === 'string' ? `${text.length}字符` : '(无)'}`,
     );
-} catch (err) {
-    report('prop=revisions + rvslots', false, err.message);
+} catch (error) {
+    report('prop=revisions + rvslots', false, error.message);
 }
 
 // ---------------------------------------------------------------- list queries
@@ -155,15 +155,15 @@ try {
 try {
     const cats = await bot.getPagesInCategory('分类:首页', 3);
     report('getPagesInCategory()', Array.isArray(cats), `数量=${cats?.length ?? 0}`);
-} catch (err) {
-    report('getPagesInCategory()', false, err.message);
+} catch (error) {
+    report('getPagesInCategory()', false, error.message);
 }
 
 try {
     const byPrefix = await bot.getPagesByPrefix('首页', 3);
     report('getPagesByPrefix()', Array.isArray(byPrefix), `数量=${byPrefix?.length ?? 0}`);
-} catch (err) {
-    report('getPagesByPrefix()', false, err.message);
+} catch (error) {
+    report('getPagesByPrefix()', false, error.message);
 }
 
 // ---------------------------------------------------------------- parse (预渲染校验)
@@ -172,11 +172,11 @@ try {
     const html = await bot.parseWikitext("测试'''粗体'''");
     report(
         'parseWikitext() 预渲染',
-        typeof html === 'string' && /粗体/.test(html),
+        typeof html === 'string' && html.includes('粗体'),
         `html长度=${html?.length} 含粗体=${/<b>|粗体/.test(html ?? '')}`,
     );
-} catch (err) {
-    report('parseWikitext()', false, err.message);
+} catch (error) {
+    report('parseWikitext()', false, error.message);
 }
 
 // ---------------------------------------------------------------- csrf token
@@ -189,8 +189,8 @@ try {
         typeof token === 'string' && token.length > 0,
         `长度=${token?.length}`,
     );
-} catch (err) {
-    report('getCsrfToken()', false, err.message);
+} catch (error) {
+    report('getCsrfToken()', false, error.message);
 }
 
 // ---------------------------------------------------------------- formatversion
@@ -205,8 +205,8 @@ try {
         Array.isArray(pages),
         `query.pages 类型=${Array.isArray(pages) ? 'array' : typeof pages}`,
     );
-} catch (err) {
-    report('formatversion 检查', false, err.message);
+} catch (error) {
+    report('formatversion 检查', false, error.message);
 }
 
 // ---------------------------------------------------------------- write path
@@ -262,8 +262,8 @@ try {
     const restored = await bot.read(TEST_TITLE);
     const restoredText = restored?.revisions?.[0]?.slots?.main?.content ?? restored?.content;
     report('edit() 还原', restoredText === '初始内容', `当前长度=${restoredText?.length}`);
-} catch (err) {
-    report('写入路径', false, err.message);
+} catch (error) {
+    report('写入路径', false, error.message);
 }
 
 // ---------------------------------------------------------------- method check
@@ -279,8 +279,8 @@ try {
     };
     await bot.read('首页');
     report('mwn 默认请求方法', !!observedMethod, `实际=${observedMethod}`);
-} catch (err) {
-    report('mwn 默认请求方法', false, err.message);
+} catch (error) {
+    report('mwn 默认请求方法', false, error.message);
 }
 
 // ---------------------------------------------------------------- long body
@@ -315,8 +315,8 @@ try {
         getOk && postOk,
         `GET=${viaGet.status}(${getOk ? 'ok' : 'fail'}) POST=${viaPost.status}(${postOk ? 'ok' : 'fail'})`,
     );
-} catch (err) {
-    report('长正文 GET/POST 对比', false, err.message);
+} catch (error) {
+    report('长正文 GET/POST 对比', false, error.message);
 }
 
 // ---------------------------------------------------------------- summary

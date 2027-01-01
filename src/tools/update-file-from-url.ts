@@ -2,31 +2,29 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { ApiUploadResponse } from 'mwn';
 import type { ApiUploadParams } from 'types-mediawiki-api';
 import { z } from 'zod';
-import { errorMessage } from '../errors/isErrnoException.ts';
-import { assertFileExists, FileNotFoundError, InvalidFileTitleError } from '../fileExistence.ts';
+import { errorMessage } from '../errors/is-errno-exception.ts';
+import { assertFileExists, FileNotFoundError, InvalidFileTitleError } from '../file-existence.ts';
 import {
     fetchFileBytes,
     FileTooLargeError,
     resolveUploadMaxBytes,
     shouldRescueToWiki,
-} from '../httpFetch.ts';
+} from '../http-fetch.ts';
 import type { ToolContext } from '../runtime/context.ts';
-import { getRequestSignal } from '../runtime/requestContext.ts';
+import { getRequestSignal } from '../runtime/request-context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { assertUploadResult } from '../services/editService.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { toNamespaceTitle } from '../wikis/titlePrefix.ts';
-import { resolveEffectiveMaxBytes, siteUploadLimitMessage } from '../wikis/uploadLimit.ts';
-import { formatEditComment, buildPageUrl } from '../wikis/utils.ts';
+import { assertUploadResult } from '../services/edit-service.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { toNamespaceTitle } from '../wikis/title-prefix.ts';
+import { resolveEffectiveMaxBytes, siteUploadLimitMessage } from '../wikis/upload-limit.ts';
+import { buildPageUrl, formatEditComment } from '../wikis/utils.ts';
 
 /**
  * mwn.uploadFromUrl 把 text 定为 string，但参数为 undefined 时其 preprocessParams
  * 会删除该字段；传 '' 则会写入空的文件页文本。故显式传 undefined。
  */
-const OMITTED_TEXT = undefined as unknown as string;
-
 const inputSchema = {
-    url: z.string().url().describe('URL of the file to upload'),
+    url: z.url().describe('URL of the file to upload'),
     title: z.string().describe('File title (with or without the "File:" prefix)'),
     comment: z.string().optional().describe('Reason for uploading the new revision'),
 } as const;
@@ -123,7 +121,8 @@ const updateFileFromUrl: Tool<typeof inputSchema> = {
                 ignorewarnings: true,
             });
             try {
-                data = await mwn.uploadFromUrl(url, bareName, OMITTED_TEXT, params);
+                // @ts-expect-error -- mwn accepts omitted text at runtime, but declares it as required.
+                data = await mwn.uploadFromUrl(url, bareName, undefined, params);
             } catch (error) {
                 const errorText = errorMessage(error);
                 if (errorText.includes('copyuploaddisabled')) {

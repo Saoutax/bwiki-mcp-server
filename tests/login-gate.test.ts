@@ -11,10 +11,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionLiveness } from '../src/bwiki/liveness.ts';
-import { LoginGateImpl, LoginMutex, loginMutex } from '../src/bwiki/loginGate.ts';
-import { loginViaOfficialPage } from '../src/bwiki/passportLogin.ts';
+import { LoginGateImpl, LoginMutex, loginMutex } from '../src/bwiki/login-gate.ts';
+import { loginViaOfficialPage } from '../src/bwiki/passport-login.ts';
 
-vi.mock('../src/bwiki/passportLogin.ts', () => ({ loginViaOfficialPage: vi.fn() }));
+vi.mock('../src/bwiki/passport-login.ts', () => ({
+    loginViaOfficialPage: vi.fn<typeof loginViaOfficialPage>(),
+}));
 
 const loginMock = vi.mocked(loginViaOfficialPage);
 
@@ -33,7 +35,7 @@ const makeGate = (): {
     gate: LoginGateImpl;
     invalidatePassportSession: ReturnType<typeof vi.fn>;
 } => {
-    const invalidatePassportSession = vi.fn();
+    const invalidatePassportSession = vi.fn<() => void>();
     const gate = new LoginGateImpl(sessionFile, { invalidatePassportSession });
     return { gate, invalidatePassportSession };
 };
@@ -124,7 +126,7 @@ describe('ensureLoggedIn', () => {
         expect(loginMock).not.toHaveBeenCalled();
 
         held.resolve();
-        await vi.waitFor(() => expect(loginMutex.isBusy()).toBe(false));
+        await vi.waitUntil(() => !loginMutex.isBusy());
     });
 
     it('登录返回空 cookie 时拒绝并保持未登录', async () => {
@@ -132,7 +134,7 @@ describe('ensureLoggedIn', () => {
         loginMock.mockResolvedValue({ cookie: '', userId: '100' });
 
         gate.ensureLoggedIn();
-        await vi.waitFor(() => expect(loginMutex.isBusy()).toBe(false));
+        await vi.waitUntil(() => !loginMutex.isBusy());
 
         expect(gate.isLoggedIn()).toBe(false);
         expect(existsSync(sessionFile)).toBe(false);
@@ -166,7 +168,7 @@ describe('ensureLoggedIn', () => {
 describe('forget', () => {
     it('reports a file it could not remove', async () => {
         const { gate } = makeGate();
-        await expect(gate.forget([dir])).rejects.toThrow();
+        await expect(gate.forget([dir])).rejects.toMatchObject({ path: dir });
         expect(gate.isLoggedIn()).toBe(false);
     });
 
@@ -194,7 +196,7 @@ describe('forget', () => {
         await gate.forget();
         // 登出之后浏览器才完成登录：结果不应生效，也不应落盘。
         login.resolve({ cookie: 'SESSDATA=stale', userId: '999' });
-        await vi.waitFor(() => expect(loginMutex.isBusy()).toBe(false));
+        await vi.waitUntil(() => !loginMutex.isBusy());
 
         expect(gate.isLoggedIn()).toBe(false);
         expect(sessionLiveness.identity).toBeNull();

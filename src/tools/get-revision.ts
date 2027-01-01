@@ -1,7 +1,7 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { ApiPage, ApiRevision } from 'mwn';
 import { z } from 'zod';
-import { ContentFormat } from '../results/contentFormat.ts';
+import { ContentFormat } from '../results/content-format.ts';
 import { truncateByBytes, type TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
@@ -42,7 +42,7 @@ const revisionTruncation = (
 const inputSchema = {
     revisionId: z.number().int().positive().describe('Revision ID'),
     content: z
-        .nativeEnum(ContentFormat)
+        .enum(ContentFormat)
         .describe('Type of content to return')
         .optional()
         .default(ContentFormat.source),

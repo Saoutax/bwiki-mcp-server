@@ -5,7 +5,6 @@ export default defineConfig({
     commit: 'chore: release v%s',
     tag: 'v%s',
     push: true,
-    all: true,
     noGitCheck: false,
     execute(operation) {
         execFileSync(
@@ -25,5 +24,6 @@ export default defineConfig({
                 shell: process.platform === 'win32',
             },
         );
+        operation.update({ updatedFiles: [...operation.state.updatedFiles, 'CHANGELOG.md'] });
     },
 });

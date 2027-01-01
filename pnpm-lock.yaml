@@ -184,6 +184,9 @@ importers:
       types-mediawiki-api:
         specifier: ^2.1.0
         version: 2.2.0
+      wikiparser-template:
+        specifier: 2.4.0
+        version: 2.4.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -191,6 +194,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.17.0
         version: 1.32.3(supports-color@7.2.0)(zod@4.6.7)
+      '@saoutax/config':
+        specifier: ^0.2.1
+        version: 0.2.1(oxfmt@0.84.0)(oxlint-tsgolint@7.1.2000)(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(typescript@7.1.2)
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.8
@@ -806,6 +812,24 @@ packages:
 
   '@rolldown/pluginutils@1.1.0':
     resolution: {integrity: sha512-K+NU2HDCEem4sClgHH4ZZXwdJeNFkJo+hRk479DIwdIviAPN2hFJH1KHHwg8CxHQXvi0M5XY4deTXINfIiSG6w==}
+
+  '@saoutax/config@0.2.1':
+    resolution: {integrity: sha512-HcZf5be1WoVY2P5WQEADPbRfmaHRhzbcFTwBm6b4P7ADs806H3iW9PPb6YSx/c5+rONe2TImR7Ar43hE3FmaWw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      oxfmt: '>=0.82.0'
+      oxlint: ^1.97.0
+      oxlint-tsgolint: '>=7.0.2009'
+      typescript: '>=6.0.0'
+    peerDependenciesMeta:
+      oxfmt:
+        optional: true
+      oxlint:
+        optional: true
+      oxlint-tsgolint:
+        optional: true
+      typescript:
+        optional: true
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -1968,6 +1992,9 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
+  wikiparser-template@2.4.0:
+    resolution: {integrity: sha512-wNwoc4MCFDYJl1ErY1tqoLega3TiJAY/PwA3eQL4lHy/4lJIrEBCmTYl49pAV13kcXdbOHtHaxZW7XMZ+ApMyQ==}
+
   wrap-ansi@9.0.2:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
@@ -2332,6 +2359,13 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.1.0': {}
+
+  '@saoutax/config@0.2.1(oxfmt@0.84.0)(oxlint-tsgolint@7.1.2000)(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(typescript@7.1.2)':
+    optionalDependencies:
+      oxfmt: 0.84.0
+      oxlint: 1.99.0(oxlint-tsgolint@7.1.2000)
+      oxlint-tsgolint: 7.1.2000
+      typescript: 7.1.2
 
   '@types/chai@5.2.3':
     dependencies:
@@ -3434,6 +3468,8 @@ snapshots:
       isexe: 2.0.0
 
   why-is-node-running@3.2.1: {}
+
+  wikiparser-template@2.4.0: {}
 
   wrap-ansi@9.0.2:
     dependencies:

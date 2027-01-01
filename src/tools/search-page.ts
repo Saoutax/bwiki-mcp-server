@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
 import { buildPageUrl } from '../wikis/utils.ts';
 
 const SearchWhat = z.enum(['text', 'title', 'nearmatch']);

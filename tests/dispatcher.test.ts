@@ -12,17 +12,17 @@ import type { Mwn } from 'mwn';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodRawShape } from 'zod';
 import { sessionLiveness } from '../src/bwiki/liveness.ts';
-import { DEFAULT_EDIT_SUMMARY } from '../src/config/editSummary.ts';
-import { ErrorClassifierImpl } from '../src/errors/classifyError.ts';
+import { DEFAULT_EDIT_SUMMARY } from '../src/config/edit-summary.ts';
+import { ErrorClassifierImpl } from '../src/errors/classify-error.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
-import type { CallDeadline } from '../src/runtime/callDeadline.ts';
-import { WIKI_CALL_TIMEOUT_MS } from '../src/runtime/callDeadline.ts';
+import { type CallDeadline, WIKI_CALL_TIMEOUT_MS } from '../src/runtime/call-deadline.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
 import { dispatch } from '../src/runtime/dispatcher.ts';
-import { count } from '../src/runtime/inFlight.ts';
+import { count } from '../src/runtime/in-flight.ts';
 import { logger } from '../src/runtime/logger.ts';
-import { getRequestDeadline } from '../src/runtime/requestContext.ts';
+import { getRequestDeadline } from '../src/runtime/request-context.ts';
 import type { Tool } from '../src/runtime/tool.ts';
+import { asRecord } from './fixtures/wiki.ts';
 
 const DEFAULT_KEY = 'default-wiki';
 const OTHER_KEY = 'other-wiki';
@@ -93,7 +93,7 @@ const makeCtx = (options: CtxOptions = {}): ToolContext => {
 
 type Handler = (args: Record<string, unknown>, ctx: ToolContext) => Promise<CallToolResult>;
 
-const makeTool = (name: string, handle: Handler): Tool<ZodRawShape, ToolContext> =>
+const makeTool = (name: string, handle: Handler): Tool<ZodRawShape> =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 测试替身；dispatcher 只读取描述符字段
     ({
         name,
@@ -101,13 +101,13 @@ const makeTool = (name: string, handle: Handler): Tool<ZodRawShape, ToolContext>
         inputSchema: {},
         annotations: { readOnlyHint: true },
         handle,
-    }) as unknown as Tool<ZodRawShape, ToolContext>;
+    });
 
 const call = async (
-    tool: Tool<ZodRawShape, ToolContext>,
+    tool: Tool<ZodRawShape>,
     ctx: ToolContext,
     args: Record<string, unknown>,
-): Promise<CallToolResult> => dispatch(tool, ctx)(args as never);
+): Promise<CallToolResult> => dispatch(tool, ctx)(args);
 
 const contentText = (result: CallToolResult): string => {
     const first = result.content[0];
@@ -115,14 +115,14 @@ const contentText = (result: CallToolResult): string => {
 };
 
 const envelopeOf = (result: CallToolResult): Record<string, unknown> =>
-    JSON.parse(contentText(result)) as Record<string, unknown>;
+    asRecord(JSON.parse(contentText(result)));
 
 const toolCallEvents = (): Array<Record<string, unknown>> =>
     stderrChunks
         .join('')
         .split('\n')
         .filter(line => line.trim() !== '')
-        .map(line => JSON.parse(line) as Record<string, unknown>)
+        .map(line => asRecord(JSON.parse(line)))
         .filter(entry => entry.event === 'tool_call');
 
 const resetEvents = (): void => {
@@ -133,10 +133,10 @@ beforeEach(() => {
     process.env.MCP_LOG_LEVEL = 'debug';
     sessionLiveness.reset();
     resetEvents();
-    vi.spyOn(process.stderr, 'write').mockImplementation(((chunk: string | Uint8Array) => {
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: string | Uint8Array) => {
         stderrChunks.push(String(chunk));
         return true;
-    }) as typeof process.stderr.write);
+    });
 });
 
 afterEach(() => {

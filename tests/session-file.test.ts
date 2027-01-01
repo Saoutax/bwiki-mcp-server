@@ -5,15 +5,15 @@
  */
 
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
     removeSessionFile,
-    writeSessionFile,
     type SessionRecord,
-} from '../src/bwiki/sessionFile.ts';
+    writeSessionFile,
+} from '../src/bwiki/session-file.ts';
 
 let dir: string;
 
@@ -60,12 +60,10 @@ describe('writeSessionFile', () => {
     it('写入失败时清掉临时文件并抛出原错误', async () => {
         const file = join(dir, 'session.json');
         // 循环引用让 JSON.stringify 抛错：已生成临时文件名但未写入内容。
-        const circular: Record<string, unknown> = {};
-        circular.self = circular;
+        const circular = record();
+        Object.assign(circular, { self: circular });
 
-        await expect(
-            writeSessionFile(file, circular as unknown as SessionRecord),
-        ).rejects.toThrow();
+        await expect(writeSessionFile(file, circular)).rejects.toThrow(/circular/i);
         expect(await readdir(dir)).toEqual([]);
     });
 

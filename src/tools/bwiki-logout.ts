@@ -1,6 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import { z } from 'zod';
-import { DEFAULT_SESSION_FILE } from '../config/loadConfig.ts';
+import type { z } from 'zod';
+import { DEFAULT_SESSION_FILE } from '../config/load-config.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
 

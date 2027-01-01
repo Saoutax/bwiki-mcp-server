@@ -1,18 +1,18 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { Mwn } from 'mwn';
 import { z } from 'zod';
-import { ContentFormat } from '../results/contentFormat.ts';
+import { ContentFormat } from '../results/content-format.ts';
 import { truncateByBytes, type TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { sectionContentTruncation } from '../services/sectionMarker.ts';
-import { toOutlineLines, type SectionEntry } from '../services/sectionService.ts';
+import { sectionContentTruncation } from '../services/section-marker.ts';
+import { type SectionEntry, toOutlineLines } from '../services/section-service.ts';
 import { buildPageUrl } from '../wikis/utils.ts';
 
 const inputSchema = {
     title: z.string().describe('Wiki page title'),
     content: z
-        .nativeEnum(ContentFormat)
+        .enum(ContentFormat)
         .optional()
         .default(ContentFormat.source)
         .describe('Type of content to return'),
@@ -74,8 +74,7 @@ const getPage: Tool<typeof inputSchema> = {
 
         const mwn = await ctx.mwn();
         // 待审版本独立于正常读取：被审核的新建页面在 wiki 里仍算不存在。
-        const pending =
-            includePending === true ? await readPending(ctx, mwn, title, section) : undefined;
+        const pending = includePending ? await readPending(ctx, mwn, title, section) : undefined;
 
         const payload: {
             pageId?: number;

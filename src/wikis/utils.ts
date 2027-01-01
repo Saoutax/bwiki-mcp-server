@@ -1,6 +1,6 @@
-import { renderEditSummary } from '../config/editSummary.ts';
+import { renderEditSummary } from '../config/edit-summary.ts';
 import type { ToolContext } from '../runtime/context.ts';
-import { resolveSiteInfo } from './siteInfo.ts';
+import { resolveSiteInfo } from './site-info.ts';
 
 const buildPageUrl = async (ctx: ToolContext, title: string): Promise<string> => {
     const { key } = ctx.activeWiki.get();
@@ -8,8 +8,8 @@ const buildPageUrl = async (ctx: ToolContext, title: string): Promise<string> =>
     // MediaWiki 习惯：空格转为下划线。用 encodeURIComponent 而非 encodeURI：
     // 后者保留 `?`、`&`、`+`，会把标题里的这些字符变成 URL 语法。
     // 再单独恢复 '/' 与 ':'，保留子页面与命名空间前缀。
-    const encoded = encodeURIComponent(title.replace(/ /g, '_'));
-    const pagePath = encoded.replace(/%2F/gi, '/').replace(/%3A/gi, ':');
+    const encoded = encodeURIComponent(title.replaceAll(' ', '_'));
+    const pagePath = encoded.replaceAll(/%2F/gi, '/').replaceAll(/%3A/gi, ':');
     return `${server}${articlepath}/${pagePath}`;
 };
 

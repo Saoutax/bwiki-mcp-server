@@ -5,11 +5,11 @@ import type { ApiUploadParams } from 'types-mediawiki-api';
 import { z } from 'zod';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { assertAllowedPath, UploadValidationError } from '../uploadGuard.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { toNamespaceTitle } from '../wikis/titlePrefix.ts';
-import { exceedsSiteUploadLimit, siteUploadLimitMessage } from '../wikis/uploadLimit.ts';
-import { formatEditComment, buildPageUrl } from '../wikis/utils.ts';
+import { assertAllowedPath, UploadValidationError } from '../upload-guard.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { toNamespaceTitle } from '../wikis/title-prefix.ts';
+import { exceedsSiteUploadLimit, siteUploadLimitMessage } from '../wikis/upload-limit.ts';
+import { buildPageUrl, formatEditComment } from '../wikis/utils.ts';
 
 const inputSchema = {
     filepath: z.string().describe('File path on the local disk'),

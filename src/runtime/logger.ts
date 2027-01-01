@@ -66,7 +66,7 @@ const emit = (level: LogLevel, message: string, data?: LogContext): void => {
         return;
     }
     const line = buildLogObject(level, message, data);
-    process.stderr.write(JSON.stringify(line) + '\n');
+    process.stderr.write(`${JSON.stringify(line)}\n`);
 };
 
 // 输出带 `event` 字段的结构化事件行，用于 tool_call 等遥测。

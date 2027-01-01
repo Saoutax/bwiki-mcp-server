@@ -41,7 +41,7 @@ const report = (name, ok, detail) => {
     }
 };
 
-const stamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+const stamp = new Date().toISOString().slice(0, 19).replaceAll(/[:-]/g, '');
 const title = `bwiki-mcp-server 写入探针 ${stamp}`;
 
 const transport = new StdioClientTransport({
@@ -134,8 +134,8 @@ try {
         goneRes.isError === true || /not found|不存在|missing|no page/i.test(goneText),
         goneText.slice(0, 160),
     );
-} catch (err) {
-    report('写入流程', false, err.message);
+} catch (error) {
+    report('写入流程', false, error.message);
 } finally {
     // Leave nothing behind if an assertion failed mid-cycle.
     if (created) {

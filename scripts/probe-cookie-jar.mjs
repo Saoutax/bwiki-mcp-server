@@ -28,7 +28,7 @@ const sessionPath =
         : join(homedir(), '.config', 'bwiki-mcp-server', 'session.json');
 
 const stored = JSON.parse(readFileSync(sessionPath, 'utf8'));
-const sess = (stored.passportCookie.match(/SESSDATA=([^;]+)/) || [])[1];
+const sess = stored.passportCookie.match(/SESSDATA=([^;]+)/)?.[1];
 if (!sess) {
     console.error('session.json 里没有 SESSDATA');
     process.exit(1);
@@ -40,15 +40,15 @@ const trySet = async (label, cookieString) => {
     const jar = new CookieJar();
     try {
         await jar.setCookie(cookieString, url);
-    } catch (err) {
-        console.log(`${label}\n   设置失败: ${String(err).slice(0, 140)}`);
+    } catch (error) {
+        console.log(`${label}\n   设置失败: ${String(error).slice(0, 140)}`);
         return;
     }
     const header = await jar.getCookieString(url);
     const kept = /SESSDATA=/.test(header);
     console.log(`${label}`);
     console.log(`   jar 保留了 SESSDATA = ${kept}`);
-    console.log(`   发出的头 = ${header.replace(/=[^;]+/g, '=<redacted>') || '(空)'}`);
+    console.log(`   发出的头 = ${header ? header.replaceAll(/=[^;]+/g, '=<redacted>') : '(空)'}`);
 };
 
 console.log('目标请求:', url, '\n');

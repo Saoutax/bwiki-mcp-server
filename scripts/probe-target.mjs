@@ -61,7 +61,8 @@ const probeTarget = () => {
     const config = readConfig();
     const codes = codesOf(config);
 
-    const key = process.env.BWIKI_PROBE_WIKI?.trim() || codes[0] || '';
+    const requested = process.env.BWIKI_PROBE_WIKI?.trim();
+    const key = requested?.length ? requested : (codes[0] ?? '');
     if (!key) {
         throw new Error(
             `配置 ${configPath} 里没有站点。设 "wikis": ["<站点代号>"] 或环境变量 BWIKI_PROBE_WIKI。`,

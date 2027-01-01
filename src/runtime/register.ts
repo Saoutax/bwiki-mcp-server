@@ -1,15 +1,15 @@
 import type {
+    CallToolResult,
     McpServer,
     RegisteredTool,
     ServerContext,
     ToolCallback,
-    CallToolResult,
 } from '@modelcontextprotocol/server';
-import type { ZodRawShape, z } from 'zod';
+import type { z, ZodRawShape } from 'zod';
 import type { ToolContext } from './context.ts';
-import { withRequestFields } from './requestContext.ts';
+import { withRequestFields } from './request-context.ts';
 import type { Tool } from './tool.ts';
-import { buildToolInputSchema } from './wikiArg.ts';
+import { buildToolInputSchema } from './wiki-arg.ts';
 
 /**
  * 在请求作用域中执行 `fn`，使 `ctx.mwn()` 能取得该请求的取消信号。

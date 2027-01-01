@@ -41,9 +41,7 @@ const createProcess = (): FakeProcess => {
 
 beforeEach(() => {
     // 关闭流程会写结构化日志；测试里不关心。
-    vi.spyOn(process.stderr, 'write').mockImplementation(
-        (() => true) as typeof process.stderr.write,
-    );
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 });
 
 describe('resolveShutdownGrace', () => {

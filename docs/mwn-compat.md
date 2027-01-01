@@ -72,7 +72,7 @@ await bot.cookieJar.setCookie(`SESSDATA=${sessdata}; Path=/`, `${server}/api.php
 
 由 BWiki 的风控与认证要求带来、与 1.37 无关的三处改动，均已完成：
 
-1. `src/wikis/mwnProvider.ts` —— 认证改为 cookie 注入
+1. `src/wikis/mwn-provider.ts` —— 认证改为 cookie 注入
 2. `src/bwiki/throttle.ts` —— 请求间隔 ≥1.1s，567/514 冷却 3 分钟
 3. `src/bwiki/liveness.ts` —— 会话失效即断连，见 [session-liveness.md](session-liveness.md)
 

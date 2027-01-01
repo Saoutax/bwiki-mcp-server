@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { toNamespaceTitle } from '../wikis/titlePrefix.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { toNamespaceTitle } from '../wikis/title-prefix.ts';
 
 enum CategoryMemberType {
     file = 'file',
@@ -25,10 +25,7 @@ const inputSchema = {
         .describe(
             'Category name (with or without its namespace prefix; localized prefixes are accepted)',
         ),
-    types: z
-        .array(z.nativeEnum(CategoryMemberType))
-        .optional()
-        .describe('Types of members to include'),
+    types: z.array(z.enum(CategoryMemberType)).optional().describe('Types of members to include'),
     namespaces: z
         .array(z.number().int().nonnegative())
         .optional()

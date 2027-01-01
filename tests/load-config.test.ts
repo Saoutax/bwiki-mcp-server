@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitUploadDirList } from '../src/config/loadConfig.ts';
+import { splitUploadDirList } from '../src/config/load-config.ts';
 
 describe('MCP_UPLOAD_DIRS 拆分', () => {
     it('Windows 用分号分隔，盘符冒号保留在路径里', () => {

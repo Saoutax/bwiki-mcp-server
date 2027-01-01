@@ -1,8 +1,8 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { wikiCookiePartsFor, readSessionFile } from '../bwiki/cookie.ts';
+import { readSessionFile, wikiCookiePartsFor } from '../bwiki/cookie.ts';
 import { discoverFarmWikis, type FarmWiki } from '../bwiki/farm.ts';
-import { DEFAULT_SESSION_FILE, loadConfigFromFile } from '../config/loadConfig.ts';
+import { DEFAULT_SESSION_FILE, loadConfigFromFile } from '../config/load-config.ts';
 import type { TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
@@ -96,7 +96,10 @@ const listWikis: Tool<typeof inputSchema> = {
                 key,
                 // 配置里的 sitename 可能留空（启动时从 siteinfo 读取），
                 // 此时用缓存值，再退到代号。空串与缺失同样处理，故用 ||。
-                sitename: ctx.siteInfoCache.get(key)?.sitename || config.sitename || key,
+                sitename:
+                    [ctx.siteInfoCache.get(key)?.sitename, config.sitename].find(name =>
+                        Boolean(name),
+                    ) ?? key,
                 server: config.server,
                 configured: true,
             }));
@@ -114,7 +117,7 @@ const listWikis: Tool<typeof inputSchema> = {
         const filtered = args.configuredOnly === true ? matched.filter(w => w.configured) : matched;
 
         // 新加入的在前。
-        const ordered = [...filtered].reverse();
+        const ordered = filtered.toReversed();
         const limit = args.limit ?? DEFAULT_LIMIT;
         const page = ordered.slice(0, limit);
 
@@ -164,7 +167,8 @@ const listWikis: Tool<typeof inputSchema> = {
  */
 const storedCookieFor = async (wikiKey: string): Promise<string> => {
     const config = loadConfigFromFile();
-    const file = config.wikis[wikiKey]?.passportSessionFile || DEFAULT_SESSION_FILE;
+    const path = config.wikis[wikiKey]?.passportSessionFile;
+    const file = path?.length ? path : DEFAULT_SESSION_FILE;
     const session = await readSessionFile(file);
     if (!session) {
         return '';

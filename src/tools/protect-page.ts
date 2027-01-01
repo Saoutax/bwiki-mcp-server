@@ -44,7 +44,7 @@ interface CurrentProtection {
 
 interface ProtectionRead {
     curtimestamp: string;
-    query?: { pages?: { protection?: CurrentProtection[] }[] };
+    query?: { pages?: Array<{ protection?: CurrentProtection[] }> };
 }
 
 interface ProtectResponse {
@@ -52,7 +52,7 @@ interface ProtectResponse {
         title: string;
         cascade?: boolean;
         // 每个条目包含一个动作及其级别（解除为空串）与到期时间。
-        protections: Record<string, string>[];
+        protections: Array<Record<string, string>>;
     };
 }
 

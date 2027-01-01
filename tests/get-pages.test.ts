@@ -1,21 +1,22 @@
+import type { Mwn } from 'mwn';
 /**
  * get-pages 的读取与载荷测试。
  *
  * 覆盖点：followRedirects:false 走 request 且保留 normalized 别名、
  * invalid 标题单独报告、续读标记以数组交付页面名、字节预算的省略语义。
  */
-
-import type { Mwn } from 'mwn';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
-import { RevisionNormalizerImpl } from '../src/services/revisionNormalize.ts';
+import { RevisionNormalizerImpl } from '../src/services/revision-normalize.ts';
 import { applyResponseBudget, BatchContentFormat, getPages } from '../src/tools/get-pages.ts';
+import { stubMwn, testContext } from './fixtures/wiki.ts';
 
 const SITE_INFO = { server: 'https://wiki.biligame.com', articlepath: '/demo' };
 
 const makeCtx = (mwn: Mwn): ToolContext =>
-    ({
+    testContext({
         mwn: async () => mwn,
         wikis: {
             get: () => undefined,
@@ -48,28 +49,28 @@ const makeCtx = (mwn: Mwn): ToolContext =>
         },
         revision: new RevisionNormalizerImpl(),
         format: new ResponseFormatterImpl(),
-    }) as unknown as ToolContext;
+    });
 
-interface PayloadPage {
-    title?: string;
-    requestedTitle?: string;
-    latestRevisionId?: number;
-    url?: string;
-    source?: string;
-}
-
-interface PagesPayload {
-    pages: PayloadPage[];
-    missing?: string[];
-    invalid?: string[];
-    truncation?: {
-        reason: string;
-        returnedCount: number;
-        continueWith?: { param: string; value: unknown };
-    };
-}
-
-const payloadOf = (structuredContent: unknown): PagesPayload => structuredContent as PagesPayload;
+const payloadSchema = z.object({
+    pages: z.array(
+        z.object({
+            title: z.string().optional(),
+            requestedTitle: z.string().optional(),
+            latestRevisionId: z.number().optional(),
+            url: z.string().optional(),
+        }),
+    ),
+    missing: z.array(z.string()).optional(),
+    invalid: z.array(z.string()).optional(),
+    truncation: z
+        .object({
+            reason: z.string(),
+            returnedCount: z.number(),
+            continueWith: z.unknown().optional(),
+        })
+        .optional(),
+});
+const payloadOf = (value: unknown) => payloadSchema.parse(value);
 
 const pageWithContent = (
     title: string,
@@ -90,9 +91,9 @@ const pageWithContent = (
 
 describe('followRedirects: false', () => {
     it('用 request 取页并按 normalized 还原请求标题', async () => {
-        const calls: Record<string, unknown>[] = [];
+        const calls: Array<Record<string, unknown>> = [];
         let readCalled = false;
-        const mwn = {
+        const mwn = stubMwn({
             request: async (params: Record<string, unknown>) => {
                 calls.push(params);
                 return {
@@ -109,7 +110,7 @@ describe('followRedirects: false', () => {
                 readCalled = true;
                 throw new Error('read should not run');
             },
-        } as unknown as Mwn;
+        });
 
         const result = await getPages.handle(
             {
@@ -142,7 +143,7 @@ describe('followRedirects: false', () => {
 
 describe('无效标题', () => {
     it('invalid 页面单独列出，与 missing 并列', async () => {
-        const mwn = {
+        const mwn = stubMwn({
             request: async () => ({
                 query: {
                     pages: [
@@ -152,7 +153,7 @@ describe('无效标题', () => {
                     ],
                 },
             }),
-        } as unknown as Mwn;
+        });
 
         const result = await getPages.handle(
             {
@@ -176,16 +177,16 @@ describe('响应预算', () => {
         const previous = process.env.MCP_CONTENT_MAX_BYTES;
         process.env.MCP_CONTENT_MAX_BYTES = '5';
         try {
-            const entries: { title: string; source?: string }[] = [
+            const entries: Array<{ title: string; source?: string }> = [
                 { title: 'Big', source: 'abcdefghij' },
                 { title: 'Small', source: 'x' },
             ];
-            const pending: {
+            const pending: Array<{
                 entryIndex: number;
                 title: string;
                 returnedBytes: number;
                 totalBytes: number;
-            }[] = [];
+            }> = [];
 
             const omitted = applyResponseBudget(entries, pending);
 
@@ -208,7 +209,7 @@ describe('响应预算', () => {
         const previous = process.env.MCP_CONTENT_MAX_BYTES;
         process.env.MCP_CONTENT_MAX_BYTES = '10';
         try {
-            const mwn = {
+            const mwn = stubMwn({
                 request: async () => ({
                     query: {
                         pages: [
@@ -217,7 +218,7 @@ describe('响应预算', () => {
                         ],
                     },
                 }),
-            } as unknown as Mwn;
+            });
 
             const result = await getPages.handle(
                 {

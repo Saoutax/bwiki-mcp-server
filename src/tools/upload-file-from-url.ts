@@ -2,24 +2,24 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { ApiUploadResponse } from 'mwn';
 import type { ApiUploadParams } from 'types-mediawiki-api';
 import { z } from 'zod';
-import { errorMessage } from '../errors/isErrnoException.ts';
+import { errorMessage } from '../errors/is-errno-exception.ts';
 import {
     fetchFileBytes,
     FileTooLargeError,
     resolveUploadMaxBytes,
     shouldRescueToWiki,
-} from '../httpFetch.ts';
+} from '../http-fetch.ts';
 import type { ToolContext } from '../runtime/context.ts';
-import { getRequestSignal } from '../runtime/requestContext.ts';
+import { getRequestSignal } from '../runtime/request-context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { assertUploadResult } from '../services/editService.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { toNamespaceTitle } from '../wikis/titlePrefix.ts';
-import { resolveEffectiveMaxBytes, siteUploadLimitMessage } from '../wikis/uploadLimit.ts';
-import { formatEditComment, buildPageUrl } from '../wikis/utils.ts';
+import { assertUploadResult } from '../services/edit-service.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { toNamespaceTitle } from '../wikis/title-prefix.ts';
+import { resolveEffectiveMaxBytes, siteUploadLimitMessage } from '../wikis/upload-limit.ts';
+import { buildPageUrl, formatEditComment } from '../wikis/utils.ts';
 
 const inputSchema = {
-    url: z.string().url().describe('URL of the file to upload'),
+    url: z.url().describe('URL of the file to upload'),
     title: z.string().describe('File title (with or without the "File:" prefix)'),
     text: z.string().describe('Wikitext on the file page'),
     comment: z.string().optional().describe('Reason for uploading the file'),

@@ -2,8 +2,8 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { readMaxUploadSize } from '../wikis/uploadLimit.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { readMaxUploadSize } from '../wikis/upload-limit.ts';
 
 const inputSchema = {
     includeStatistics: z
@@ -187,7 +187,7 @@ const getSiteInfo: Tool<typeof inputSchema> = {
         const result: Record<string, unknown> = {
             general,
             namespaces,
-            extensions: [...extensions].sort(),
+            extensions: [...extensions].toSorted(),
         };
         if (siteInfo.license) {
             result.license = siteInfo.license;

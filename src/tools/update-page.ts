@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { contentMaxBytes } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { MODERATION_WRITE_NOTICE } from '../services/moderationService.ts';
-import { editableChildrenOf } from '../services/sectionSubtree.ts';
+import { MODERATION_WRITE_NOTICE } from '../services/moderation-service.ts';
+import { editableChildrenOf } from '../services/section-subtree.ts';
 import { buildPageUrl, formatEditComment } from '../wikis/utils.ts';
 
 /**
@@ -236,7 +236,7 @@ const unreadContentError = async (
             prop: 'info',
             titles: args.title,
             formatversion: '2',
-        })) as { query?: { pages?: { length?: number }[] } } | undefined;
+        })) as { query?: { pages?: Array<{ length?: number }> } } | undefined;
     const pageBytes = response?.query?.pages?.[0]?.length;
     // 整页在预算内则其任一节也在。取不到长度的页面交由 wiki 自身报错。
     if (pageBytes === undefined || pageBytes <= cap) {
@@ -263,7 +263,9 @@ const unreadContentError = async (
         })) as
             | {
                   query?: {
-                      pages?: { revisions?: { slots?: { main?: { content?: string } } }[] }[];
+                      pages?: Array<{
+                          revisions?: Array<{ slots?: { main?: { content?: string } } }>;
+                      }>;
                   };
               }
             | undefined;
@@ -330,13 +332,13 @@ const submitEdit = async (
     ctx: ToolContext,
     mwn: Mwn,
     params: Record<string, string | number | boolean>,
-    args: UpdatePageArgs,
+    args: Pick<UpdatePageArgs, 'title' | 'bot'>,
 ): Promise<CallToolResult> => {
     const response =
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- mwn API response shape; trusted at this boundary
         (await ctx.edit.submit(mwn, params)) as { edit?: ApiEditResponse } | undefined;
     const edit = response?.edit;
-    if (!edit || edit.result !== 'Success') {
+    if (edit?.result !== 'Success') {
         return ctx.format.error(
             'upstream_failure',
             `Failed to update page: ${JSON.stringify(edit ?? response)}`,
@@ -482,18 +484,18 @@ const updatePage: Tool<typeof inputSchema> = {
         }
         try {
             return await submitEdit(ctx, mwn, buildEditParams(ctx, args, plan), args);
-        } catch (err) {
+        } catch (error) {
             // nocreate 让 wiki 对不存在的页面报 missingtitle，原文是 MediaWiki 的
             // 英文错误，看不出下一步该换 create-page，故在此补一句指引。
-            if (isMissingTitle(err)) {
+            if (isMissingTitle(error)) {
                 return ctx.format.notFound(
                     `Page "${args.title}" not found. To create it, use create-page.`,
                     'missingtitle',
                 );
             }
-            throw err;
+            throw error;
         }
     },
 };
 
-export { updatePage };
+export { submitEdit, updatePage };

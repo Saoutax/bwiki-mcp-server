@@ -8,28 +8,29 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { Mwn } from 'mwn';
 import { describe, expect, it, vi } from 'vitest';
-import { resolveConfig } from '../src/config/loadConfig.ts';
-import { ContentFormat } from '../src/results/contentFormat.ts';
+import { resolveConfig } from '../src/config/load-config.ts';
+import { ContentFormat } from '../src/results/content-format.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
-import { ModerationServiceImpl } from '../src/services/moderationService.ts';
+import { ModerationServiceImpl } from '../src/services/moderation-service.ts';
 import { createPage } from '../src/tools/create-page.ts';
 import { getPage } from '../src/tools/get-page.ts';
 import { updatePage } from '../src/tools/update-page.ts';
 import { whoami } from '../src/tools/whoami.ts';
+import { asRecord, stubMwn, testContext, wikiConfig } from './fixtures/wiki.ts';
 
 const SITE_INFO = { server: 'https://wiki.biligame.com', articlepath: '/test' };
 
 const payloadOf = (result: CallToolResult): Record<string, unknown> =>
-    result.structuredContent as Record<string, unknown>;
+    asRecord(result.structuredContent);
 
 const makeCtx = (mwn: Mwn, enabled = true): ToolContext =>
-    ({
+    testContext({
         mwn: async () => mwn,
-        activeWiki: { get: () => ({ key: 'test' }) },
+        activeWiki: { get: () => ({ key: 'test', config: wikiConfig }) },
         siteInfoCache: { get: () => SITE_INFO, isFresh: () => true },
         edit: {
-            applyTags: (options: Record<string, unknown>) => ({ ...options }),
+            applyTags: options => options,
             botRight: async () => false,
             submit: async () => ({
                 edit: {
@@ -45,7 +46,7 @@ const makeCtx = (mwn: Mwn, enabled = true): ToolContext =>
         moderation: new ModerationServiceImpl(enabled),
         editSummary: { attribution: false, template: '', noCommentTemplate: '' },
         format: new ResponseFormatterImpl(),
-    }) as unknown as ToolContext;
+    });
 
 interface ApiStubOptions {
     readonly rights?: string[];
@@ -55,14 +56,14 @@ interface ApiStubOptions {
 
 /** 记录请求的 mwn 替身，按参数返回 userinfo 或 moderationpreload。 */
 const makeMwn = (options: ApiStubOptions = {}) => {
-    const requests: Record<string, unknown>[] = [];
-    const preload = vi.fn(async () => {
+    const requests: Array<Record<string, unknown>> = [];
+    const preload = vi.fn<() => Promise<unknown>>(async () => {
         if (options.preloadError !== undefined) {
             throw options.preloadError;
         }
         return options.preload ?? { query: { moderationpreload: { missing: '' } } };
     });
-    const mwn = {
+    const mwn = stubMwn({
         request: async (params: Record<string, unknown>) => {
             requests.push(params);
             if (params.meta === 'userinfo') {
@@ -77,7 +78,7 @@ const makeMwn = (options: ApiStubOptions = {}) => {
             return preload();
         },
         create: async () => ({ pageid: 0, title: 'New', contentmodel: 'wikitext' }),
-    } as unknown as Mwn;
+    });
     return { mwn, requests, preload };
 };
 
@@ -181,10 +182,10 @@ describe('whoami 的 moderated', () => {
 
 describe('get-page 的 includePending', () => {
     it('页面不存在但有待审版本时返回 pending，而不是 not_found', async () => {
-        const mwn = {
+        const mwn = stubMwn({
             read: async () => ({ missing: true, title: 'New' }),
             request: async () => pendingPreload,
-        } as unknown as Mwn;
+        });
         const result = await getPage.handle(
             {
                 title: 'New',
@@ -205,7 +206,7 @@ describe('get-page 的 includePending', () => {
     });
 
     it('现有页面同时返回实时内容与待审版本', async () => {
-        const mwn = {
+        const mwn = stubMwn({
             read: async () => ({
                 pageid: 1,
                 title: 'Page',
@@ -220,7 +221,7 @@ describe('get-page 的 includePending', () => {
                 ],
             }),
             request: async () => pendingPreload,
-        } as unknown as Mwn;
+        });
         const result = await getPage.handle(
             {
                 title: 'Page',
@@ -237,8 +238,8 @@ describe('get-page 的 includePending', () => {
     });
 
     it('未开启 includePending 时不查询待审版本', async () => {
-        const requests: Record<string, unknown>[] = [];
-        const mwn = {
+        const requests: Array<Record<string, unknown>> = [];
+        const mwn = stubMwn({
             request: async (params: Record<string, unknown>) => {
                 requests.push(params);
                 return {};
@@ -256,7 +257,7 @@ describe('get-page 的 includePending', () => {
                     },
                 ],
             }),
-        } as unknown as Mwn;
+        });
         const result = await getPage.handle(
             {
                 title: 'Page',
@@ -272,11 +273,11 @@ describe('get-page 的 includePending', () => {
     });
 
     it('reports a failed pending lookup instead of claiming the page is missing', async () => {
-        const mwn = {
+        const mwn = stubMwn({
             request: async () => {
                 throw new Error('preload failed');
             },
-        } as unknown as Mwn;
+        });
         await expect(
             getPage.handle(
                 {
@@ -310,6 +311,19 @@ describe('moderationAwareness 配置', () => {
 });
 
 describe('ModerationServiceImpl', () => {
+    it.each([
+        {},
+        { query: {} },
+        { query: { moderationpreload: null } },
+        { query: { moderationpreload: {} } },
+        { query: { moderationpreload: { wikitext: 5 } } },
+    ])('rejects a malformed preload response: %j', async preload => {
+        const mwn = stubMwn({ request: async () => preload });
+        await expect(new ModerationServiceImpl(true).pending(mwn, 'New')).rejects.toThrow(
+            'Moderation API',
+        );
+    });
+
     it('没有待审版本时返回 undefined', async () => {
         const { mwn } = makeMwn();
         const service = new ModerationServiceImpl(true);

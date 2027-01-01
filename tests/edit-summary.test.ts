@@ -7,18 +7,17 @@
  * 模板占位符替换、非法配置的拒绝、标签规范化。
  */
 
-import type { Mwn } from 'mwn';
 import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_EDIT_SUMMARY,
     renderEditSummary,
     resolveEditSummary,
-} from '../src/config/editSummary.ts';
-import { resolveEditTags } from '../src/config/editTags.ts';
-import { resolveConfig } from '../src/config/loadConfig.ts';
-import type { ToolContext } from '../src/runtime/context.ts';
-import { EditServiceImpl } from '../src/services/editService.ts';
+} from '../src/config/edit-summary.ts';
+import { resolveEditTags } from '../src/config/edit-tags.ts';
+import { resolveConfig } from '../src/config/load-config.ts';
+import { EditServiceImpl } from '../src/services/edit-service.ts';
 import { formatEditComment } from '../src/wikis/utils.ts';
+import { stubMwn, testContext } from './fixtures/wiki.ts';
 
 describe('默认文案', () => {
     it('默认设置与内置文案逐字一致', () => {
@@ -233,16 +232,13 @@ describe('resolveConfig 集成', () => {
 
 describe('接线检查', () => {
     it('formatEditComment 读取 ctx.editSummary', () => {
-        // 只用到 ctx.editSummary，测试替身不必构造完整 ToolContext。
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 测试替身
-        const ctx = { editSummary: DEFAULT_EDIT_SUMMARY } as unknown as ToolContext;
+        const ctx = testContext({ editSummary: DEFAULT_EDIT_SUMMARY });
         expect(formatEditComment(ctx, 'update-page', 'Fix typo')).toBe(
             'Fix typo (via update-page on BWiki MCP Server)',
         );
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 测试替身
-        const silent = {
+        const silent = testContext({
             editSummary: { ...DEFAULT_EDIT_SUMMARY, attribution: false },
-        } as unknown as ToolContext;
+        });
         expect(formatEditComment(silent, 'update-page', 'Fix typo')).toBe('Fix typo');
         expect(formatEditComment(silent, 'update-page')).toBeUndefined();
     });
@@ -256,15 +252,15 @@ describe('接线检查', () => {
     });
 
     it('EditService.submit 注入全局标签', async () => {
-        const sent: Record<string, unknown>[] = [];
+        const sent: Array<Record<string, unknown>> = [];
         // 模拟 mwn.request：把参数透传回来，便于断言。
-        const fakeMwn = {
+        const fakeMwn = stubMwn({
             getCsrfToken: async () => 'token',
             request: async (params: Record<string, unknown>) => {
                 sent.push(params);
                 return params;
             },
-        } as unknown as Mwn;
+        });
         await new EditServiceImpl(['bwiki-mcp']).submit(fakeMwn, { action: 'protect', title: 'X' });
         expect(sent[0]?.tags).toEqual(['bwiki-mcp']);
         expect(sent[0]?.token).toBe('token');
@@ -272,14 +268,14 @@ describe('接线检查', () => {
     });
 
     it('EditService 无标签时不发送 tags', async () => {
-        const sent: Record<string, unknown>[] = [];
-        const fakeMwn = {
+        const sent: Array<Record<string, unknown>> = [];
+        const fakeMwn = stubMwn({
             getCsrfToken: async () => 'token',
             request: async (params: Record<string, unknown>) => {
                 sent.push(params);
                 return params;
             },
-        } as unknown as Mwn;
+        });
         await new EditServiceImpl([]).submit(fakeMwn, { action: 'protect', title: 'X' });
         expect(Object.hasOwn(sent[0], 'tags')).toBe(false);
     });

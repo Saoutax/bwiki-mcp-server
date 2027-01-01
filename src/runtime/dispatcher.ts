@@ -1,26 +1,26 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import type { ZodRawShape, z } from 'zod';
-import { sessionLiveness, SessionExpiredError } from '../bwiki/liveness.ts';
-import type { ErrorCategory } from '../errors/classifyError.ts';
-import { errorMessage } from '../errors/isErrnoException.ts';
-import { applySpecialCase } from '../errors/specialCases.ts';
-import { WikiTimeoutError } from '../errors/wikiTimeoutError.ts';
+import type { z, ZodRawShape } from 'zod';
+import { SessionExpiredError, sessionLiveness } from '../bwiki/liveness.ts';
+import type { ErrorCategory } from '../errors/classify-error.ts';
+import { errorMessage } from '../errors/is-errno-exception.ts';
+import { applySpecialCase } from '../errors/special-cases.ts';
+import { WikiTimeoutError } from '../errors/wiki-timeout-error.ts';
 import { structuredResult } from '../results/response.ts';
-import { callDeadline, WIKI_CALL_TIMEOUT_MS } from './callDeadline.ts';
+import { callDeadline, WIKI_CALL_TIMEOUT_MS } from './call-deadline.ts';
 import { monotonicNow } from './clock.ts';
 import type { ToolContext } from './context.ts';
-import { begin, end } from './inFlight.ts';
+import { begin, end } from './in-flight.ts';
 import {
     emitToolCall,
+    type EmitToolCallOptions,
     extractUpstreamStatus,
     parseEnvelope,
-    type EmitToolCallOptions,
     type ToolOutcome,
 } from './instrument.ts';
-import { getRequestSignal, getRuntimeToken, withRequestFields } from './requestContext.ts';
+import { getRequestSignal, getRuntimeToken, withRequestFields } from './request-context.ts';
 import type { Tool } from './tool.ts';
-import { isWikiScoped, normalizeWikiArg } from './wikiArg.ts';
-import { checkWikiCapability, isWriteTool } from './wikiCapability.ts';
+import { isWikiScoped, normalizeWikiArg } from './wiki-arg.ts';
+import { checkWikiCapability, isWriteTool } from './wiki-capability.ts';
 
 // 超时可能发生在写入提交前或之后，服务端无法区分。
 // 调用方不可假定追加未生效而重放，否则内容会重复。
@@ -138,9 +138,9 @@ const emitSafely = <TArgs>(options: EmitToolCallOptions<TArgs>): void => {
 };
 
 /** 早退路径同样记一条 tool_call，否则统计里只剩成功与抛错两种。 */
-const emitEarlyCall = <TArgs>(
+const emitEarlyCall = (
     toolName: string,
-    args: TArgs,
+    args: unknown,
     started: number,
     result: CallToolResult,
     category: ErrorCategory,
@@ -180,19 +180,19 @@ const guardSessionAlive = async (
     let bot;
     try {
         bot = await ctx.mwn(wikiKey);
-    } catch (err) {
+    } catch (error) {
         // 取不到客户端属于连接问题，非登出。
-        return ctx.format.error('upstream_failure', errorMessage(err));
+        return ctx.format.error('upstream_failure', errorMessage(error));
     }
 
     try {
         await sessionLiveness.assertAlive(bot, wikiKey);
         return undefined;
-    } catch (err) {
-        if (err instanceof SessionExpiredError) {
+    } catch (error) {
+        if (error instanceof SessionExpiredError) {
             return relogin(ctx);
         }
-        return ctx.format.error('upstream_failure', errorMessage(err));
+        return ctx.format.error('upstream_failure', errorMessage(error));
     }
 };
 
@@ -225,21 +225,21 @@ const runDispatchInner = async <TSchema extends ZodRawShape, TCtx extends ToolCo
                 errorText = env.message;
             }
         }
-    } catch (err) {
-        const classified = ctx.errors.classify(err);
-        const overridden = applySpecialCase(tool.name, classified, err);
+    } catch (error) {
+        const classified = ctx.errors.classify(error);
+        const overridden = applySpecialCase(tool.name, classified, error);
 
         outcome = overridden.category;
-        upstreamStatus = extractUpstreamStatus(err);
+        upstreamStatus = extractUpstreamStatus(error);
 
         // 特例消息原样使用，否则加 "Failed to <verb>: " 前缀。
-        const rawMessage = errorMessage(err);
+        const rawMessage = errorMessage(error);
         const tailored = overridden.message !== rawMessage;
         const verb = tool.failureVerb ?? tool.name;
         let finalMessage = tailored
             ? overridden.message
             : `Failed to ${verb}: ${overridden.message}`;
-        if (err instanceof WikiTimeoutError && err.phase === 'calling' && isWriteTool(tool)) {
+        if (error instanceof WikiTimeoutError && error.phase === 'calling' && isWriteTool(tool)) {
             finalMessage += WRITE_TIMEOUT_CAVEAT;
         }
         errorText = finalMessage;

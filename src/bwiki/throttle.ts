@@ -6,7 +6,7 @@
  */
 
 import { logger } from '../runtime/logger.ts';
-import { getRequestDeadline } from '../runtime/requestContext.ts';
+import { getRequestDeadline } from '../runtime/request-context.ts';
 
 /** EdgeOne 的拦截状态码。 */
 const EDGEONE_BLOCK_STATUS = new Set([567, 514]);
@@ -69,10 +69,8 @@ class RequestThrottle {
 
         // 排在已有等待之后，并发调用也会串行。
         const prior = this.tail;
-        let release: () => void = () => {};
-        this.tail = new Promise<void>(resolve => {
-            release = resolve;
-        });
+        const { promise, resolve: release } = Promise.withResolvers<void>();
+        this.tail = promise;
 
         try {
             await prior;
@@ -97,8 +95,9 @@ class RequestThrottle {
         this.cooldownUntil = Date.now() + this.cooldownMs;
         logger.error(
             `BWiki blocked the request (HTTP ${status}). ` +
-                `Pausing all requests for ${Math.round(this.cooldownMs / 1000)} seconds.` +
-                (context ? ` Context: ${context}` : ''),
+                `Pausing all requests for ${Math.round(this.cooldownMs / 1000)} seconds.${
+                    context ? ` Context: ${context}` : ''
+                }`,
         );
     }
 

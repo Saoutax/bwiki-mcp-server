@@ -22,7 +22,7 @@
  * The real session is restored afterwards, whatever the outcome.
  */
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -91,11 +91,11 @@ try {
         const text = res.content?.[0]?.text ?? '';
         const refused = res.isError === true || /authentication|未登录|需要登录/.test(text);
         report('死会话下读操作被拒（不以匿名身份返回）', refused, text.slice(0, 160));
-    } catch (err) {
+    } catch (error) {
         report(
             '死会话下读操作被拒（不以匿名身份返回）',
             true,
-            `调用被中断: ${err.message.slice(0, 100)}`,
+            `调用被中断: ${error.message.slice(0, 100)}`,
         );
     }
 
@@ -110,8 +110,8 @@ try {
             res.isError !== true,
             res.isError ? String(res.content?.[0]?.text).slice(0, 120) : '',
         );
-    } catch (err) {
-        report('连接保持可用', false, err.message.slice(0, 120));
+    } catch (error) {
+        report('连接保持可用', false, error.message.slice(0, 120));
     }
 } finally {
     try {

@@ -6,8 +6,14 @@ import type { Tool } from '../runtime/tool.ts';
 
 const DEFAULT_TITLE = 'API';
 
-type CategoryItem = { category: string; hidden?: boolean };
-type LinkItem = { title: string; exists?: boolean };
+interface CategoryItem {
+    category: string;
+    hidden?: boolean;
+}
+interface LinkItem {
+    title: string;
+    exists?: boolean;
+}
 
 const inputSchema = {
     wikitext: z.string().min(1).describe('Wikitext to render'),

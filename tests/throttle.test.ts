@@ -10,7 +10,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequestThrottle } from '../src/bwiki/throttle.ts';
-import { withRequestFields } from '../src/runtime/requestContext.ts';
+import { withRequestFields } from '../src/runtime/request-context.ts';
 
 afterEach(() => {
     vi.useRealTimers();
@@ -66,7 +66,7 @@ describe('串行化', () => {
         await vi.advanceTimersByTimeAsync(1);
         await second;
         expect(starts).toHaveLength(2);
-        expect(starts[1]! - starts[0]!).toBe(60);
+        expect(starts[1] - starts[0]).toBe(60);
     });
 });
 
@@ -109,11 +109,11 @@ describe('冷却', () => {
         const pending = throttle.run(async () => {
             sent = true;
         }, controller.signal);
-        const rejection = expect(pending).rejects.toBeDefined();
+        const outcome = pending.catch((error: unknown) => error);
 
         await vi.advanceTimersByTimeAsync(0);
         controller.abort();
-        await rejection;
+        expect(await outcome).toBeInstanceOf(Error);
         expect(sent).toBe(false);
     });
 
@@ -138,13 +138,13 @@ describe('冷却', () => {
                     return 'sent';
                 }),
         );
-        const rejection = expect(pending).rejects.toBeDefined();
+        const outcome = pending.catch((error: unknown) => error);
 
         await vi.advanceTimersByTimeAsync(0);
         expect(sent).toBe(false);
         // 预算信号先中止：不能等满 180s 冷却。
         controller.abort();
-        await rejection;
+        expect(await outcome).toBeInstanceOf(Error);
         expect(sent).toBe(false);
     });
 });

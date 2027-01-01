@@ -12,15 +12,14 @@ import { join } from 'node:path';
 import type { ApiUploadResponse } from 'mwn';
 import type { ApiUploadParams } from 'types-mediawiki-api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_EDIT_SUMMARY } from '../src/config/editSummary.ts';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
+import { DEFAULT_EDIT_SUMMARY } from '../src/config/edit-summary.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
-import type { ToolContext } from '../src/runtime/context.ts';
-import type { EditService } from '../src/services/editService.ts';
+import type { EditService } from '../src/services/edit-service.ts';
 import { updateFile } from '../src/tools/update-file.ts';
 import { uploadFile } from '../src/tools/upload-file.ts';
-import { assertAllowedPath, UploadValidationError } from '../src/uploadGuard.ts';
-import type { SiteInfo } from '../src/wikis/siteInfoCache.ts';
+import { assertAllowedPath, UploadValidationError } from '../src/upload-guard.ts';
+import type { SiteInfo } from '../src/wikis/site-info-cache.ts';
+import { errorEnvelope, stubMwn, testContext, wikiConfig } from './fixtures/wiki.ts';
 
 const siteInfo: SiteInfo = {
     server: 'https://wiki.example.org',
@@ -62,22 +61,22 @@ const makeCtx = (options: CtxOptions = {}) => {
         submitUploadFromBytes: async () => {
             throw new Error('submitUploadFromBytes should not be called');
         },
-        applyTags: options => options,
+        applyTags: params => params,
         botRight: async () => true,
     };
 
-    const mwn = {
+    const mwn = stubMwn({
         request: async () => ({ query: { pages: options.queryPages ?? [] } }),
         rawRequest: async () => ({}),
         uploadFromUrl: async () => ({}),
         usingOAuth2: false,
         options: {},
-    };
+    });
 
-    const ctx = {
+    const ctx = testContext({
         mwn: async () => mwn,
         activeWiki: {
-            get: () => ({ key: 'test', config: {} as unknown as WikiConfig }),
+            get: () => ({ key: 'test', config: wikiConfig }),
         },
         siteInfoCache: {
             get: () => siteInfo,
@@ -87,16 +86,13 @@ const makeCtx = (options: CtxOptions = {}) => {
         format: new ResponseFormatterImpl(),
         editSummary: DEFAULT_EDIT_SUMMARY,
         uploadDirs: { list: () => options.uploadDirs ?? [] },
-    } as unknown as ToolContext;
+    });
 
     return { ctx, uploads };
 };
 
 /** 解析错误结果的内容信封。 */
-const envelopeOf = (result: { content: unknown[] }): { category: string; message: string } => {
-    const first = result.content[0] as { text: string } | undefined;
-    return JSON.parse(first?.text ?? '{}') as { category: string; message: string };
-};
+const envelopeOf = errorEnvelope;
 
 let workDir = '';
 

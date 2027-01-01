@@ -37,8 +37,8 @@ class Identity {
             const setCookie =
                 typeof resp.headers.getSetCookie === 'function'
                     ? resp.headers.getSetCookie()
-                    : [resp.headers.get('set-cookie')].filter(Boolean);
-            const wikiPart = (setCookie as string[])
+                    : [resp.headers.get('set-cookie')].filter(value => value !== null);
+            const wikiPart = setCookie
                 .flatMap(line => line.split(/,(?=\s*[^=;,\s]+=)/))
                 .map(c => c.split(';', 1)[0]?.trim() ?? '')
                 .filter(c => /gamecenter_wiki/i.test(c))
@@ -78,11 +78,15 @@ class Identity {
 
         const user = await bot.userinfo();
         const name: string | undefined = user?.name ?? user?.userName;
-        const rights: string[] = (user?.rights ?? []) as string[];
-        const groups: string[] = (user?.groups ?? []) as string[];
+        const rights: string[] = Array.isArray(user?.rights)
+            ? user.rights.filter((value: unknown): value is string => typeof value === 'string')
+            : [];
+        const groups: string[] = Array.isArray(user?.groups)
+            ? user.groups.filter((value: unknown): value is string => typeof value === 'string')
+            : [];
 
         // 数字 name 是 BWiki 唯一可靠的登录信号。
-        if (!name || /^\d{5,}$/.test(name) === false) {
+        if (!name || !/^\d{5,}$/.test(name)) {
             throw new NotLoggedInError(
                 `wiki 未识别登录态 (name=${name ?? 'none'}, groups=${groups.join(',') || '*'})`,
             );

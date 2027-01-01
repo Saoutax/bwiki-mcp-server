@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { contentMaxBytes, truncateByBytes, type TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { sectionContentTruncation } from '../services/sectionMarker.ts';
+import { sectionContentTruncation } from '../services/section-marker.ts';
 import { buildPageUrl } from '../wikis/utils.ts';
 
 const MAX_TITLES = 50;
@@ -45,25 +45,28 @@ interface ApiPageLike {
     revisions?: PageRev[];
 }
 
-type Alias = { from: string; to: string };
+interface Alias {
+    from: string;
+    to: string;
+}
 
-type FetchResult = {
+interface FetchResult {
     byResolvedTitle: Map<string, ApiPageLike>;
     aliasTo: Map<string, string>;
     redirectFrom: Set<string>;
-};
+}
 
-type PendingTruncation = {
+interface PendingTruncation {
     entryIndex: number;
     title: string;
     returnedBytes: number;
     totalBytes: number;
-};
+}
 
 const inputSchema = {
     titles: z.array(z.string()).describe(`Array of wiki page titles (1..${MAX_TITLES})`),
     content: z
-        .nativeEnum(BatchContentFormat)
+        .enum(BatchContentFormat)
         .optional()
         .default(BatchContentFormat.source)
         .describe('Type of content to return; "none" returns metadata only'),
@@ -301,7 +304,7 @@ const assembleEntries = async (
     invalid: string[];
     pending: PendingTruncation[];
 }> => {
-    const entryPromises: Promise<PageEntry>[] = [];
+    const entryPromises: Array<Promise<PageEntry>> = [];
     const emitted = new Set<string>();
     const missing: string[] = [];
     const missingSeen = new Set<string>();

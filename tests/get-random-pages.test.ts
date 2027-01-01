@@ -9,24 +9,24 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
-import type { ToolContext } from '../src/runtime/context.ts';
 import { getRandomPages } from '../src/tools/get-random-pages.ts';
+import { stubMwn, testContext } from './fixtures/wiki.ts';
 
 const schema = z.object(getRandomPages.inputSchema);
 
 /** 记录请求参数、返回预设响应的 mwn 替身。 */
 const makeCtx = (response: unknown = { batchcomplete: true, query: { random: [] } }) => {
-    const requests: Record<string, unknown>[] = [];
-    const mwn = {
+    const requests: Array<Record<string, unknown>> = [];
+    const mwn = stubMwn({
         request: async (params: Record<string, unknown>) => {
             requests.push(params);
             return response;
         },
-    };
-    const ctx = {
+    });
+    const ctx = testContext({
         mwn: async () => mwn,
         format: new ResponseFormatterImpl(),
-    } as unknown as ToolContext;
+    });
     return { ctx, requests };
 };
 

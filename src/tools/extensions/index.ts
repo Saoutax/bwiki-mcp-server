@@ -2,8 +2,11 @@
  * 扩展包。BWiki 仅安装 Semantic MediaWiki，故只保留 `smwPack`。
  */
 
-import type { ErrorCategory, ExtensionErrorVocabulary } from '../../errors/classifyError.ts';
-import { coreErrorCodes } from '../../errors/classifyError.ts';
+import {
+    coreErrorCodes,
+    type ErrorCategory,
+    type ExtensionErrorVocabulary,
+} from '../../errors/classify-error.ts';
 import { smwPack } from './smw/index.ts';
 import type { ExtensionPack } from './types.ts';
 
@@ -32,7 +35,7 @@ const extensionErrorVocabulary = (packs: readonly ExtensionPack[]): ExtensionErr
     const core = coreErrorCodes();
     const codes: Record<string, ErrorCategory> = {};
     const owner = new Map<string, string>();
-    const prefixes: (readonly [RegExp, ErrorCategory])[] = [];
+    const prefixes: Array<readonly [RegExp, ErrorCategory]> = [];
 
     for (const pack of packs) {
         for (const [code, category] of Object.entries(pack.errorCodes ?? {})) {

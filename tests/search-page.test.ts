@@ -8,11 +8,10 @@
 
 import type { ApiParams } from 'mwn';
 import { describe, expect, it } from 'vitest';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
-import type { ToolContext } from '../src/runtime/context.ts';
 import { searchPage } from '../src/tools/search-page.ts';
-import type { SiteInfo } from '../src/wikis/siteInfoCache.ts';
+import type { SiteInfo } from '../src/wikis/site-info-cache.ts';
+import { asRecord, stubMwn, testContext, wikiConfig } from './fixtures/wiki.ts';
 
 const siteInfo: SiteInfo = {
     server: 'https://wiki.example.org',
@@ -27,24 +26,24 @@ const makeCtx = (
         query: { search: [] },
     },
 ) => {
-    const requests: Record<string, unknown>[] = [];
-    const mwn = {
+    const requests: Array<Record<string, unknown>> = [];
+    const mwn = stubMwn({
         request: async (params: ApiParams) => {
-            requests.push(params as Record<string, unknown>);
+            requests.push(params);
             return response;
         },
-    };
-    const ctx = {
+    });
+    const ctx = testContext({
         mwn: async () => mwn,
         activeWiki: {
-            get: () => ({ key: 'test', config: {} as unknown as WikiConfig }),
+            get: () => ({ key: 'test', config: wikiConfig }),
         },
         siteInfoCache: {
             get: () => siteInfo,
             isFresh: () => true,
         },
         format: new ResponseFormatterImpl(),
-    } as unknown as ToolContext;
+    });
     return { ctx, requests };
 };
 
@@ -123,7 +122,7 @@ describe('search-page searchinfo 映射', () => {
             query: { search: [searchEntry()] },
         });
         const result = await searchPage.handle({ query: '角色' }, ctx);
-        const payload = result.structuredContent as Record<string, unknown>;
+        const payload = asRecord(result.structuredContent);
         expect(Object.hasOwn(payload, 'totalHits')).toBe(false);
         expect(Object.hasOwn(payload, 'suggestion')).toBe(false);
     });
@@ -137,7 +136,7 @@ describe('search-page searchinfo 映射', () => {
             },
         });
         const result = await searchPage.handle({ query: '角色' }, ctx);
-        const payload = result.structuredContent as Record<string, unknown>;
+        const payload = asRecord(result.structuredContent);
         expect(Object.hasOwn(payload, 'totalHits')).toBe(false);
         expect(Object.hasOwn(payload, 'suggestion')).toBe(false);
     });
@@ -183,9 +182,10 @@ describe('search-page 截断提示', () => {
                 itemNoun: 'matches',
             },
         });
-        const truncation = (result.structuredContent as { truncation: { narrowHint: string } })
-            .truncation;
-        expect(truncation.narrowHint).toContain('matched 987 pages');
+        expect(result.structuredContent).toHaveProperty(
+            'truncation.narrowHint',
+            expect.stringContaining('matched 987 pages'),
+        );
     });
 
     it('未知 totalHits 时沿用原有截断提示', async () => {
@@ -194,8 +194,9 @@ describe('search-page 截断提示', () => {
             query: { search: [searchEntry()] },
         });
         const result = await searchPage.handle({ query: '角色', limit: 1 }, ctx);
-        const truncation = (result.structuredContent as { truncation: { narrowHint: string } })
-            .truncation;
-        expect(truncation.narrowHint).toBe('narrow the query or raise limit (max 100)');
+        expect(result.structuredContent).toHaveProperty(
+            'truncation.narrowHint',
+            'narrow the query or raise limit (max 100)',
+        );
     });
 });
