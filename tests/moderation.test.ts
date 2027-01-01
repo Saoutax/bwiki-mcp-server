@@ -310,6 +310,19 @@ describe('moderationAwareness 配置', () => {
 });
 
 describe('ModerationServiceImpl', () => {
+    it.each([
+        {},
+        { query: {} },
+        { query: { moderationpreload: null } },
+        { query: { moderationpreload: {} } },
+        { query: { moderationpreload: { wikitext: 5 } } },
+    ])('rejects a malformed preload response: %j', async preload => {
+        const mwn = { request: async () => preload } as unknown as Mwn;
+        await expect(new ModerationServiceImpl(true).pending(mwn, 'New')).rejects.toThrow(
+            'Moderation API',
+        );
+    });
+
     it('没有待审版本时返回 undefined', async () => {
         const { mwn } = makeMwn();
         const service = new ModerationServiceImpl(true);

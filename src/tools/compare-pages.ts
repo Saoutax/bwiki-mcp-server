@@ -118,9 +118,13 @@ const buildPayload = (
     includeDiff: boolean,
 ): Record<string, unknown> => {
     const diffText = compare.body ? inlineDiffToText(compare.body) : '';
-    const changed =
-        compare.body !== undefined ? compare.body.length > 0 : (compare.diffsize ?? 0) > 0;
     const { fromSize, toSize, sizeDelta } = computeSideSizes(compare, args);
+    const changed =
+        compare.body !== undefined
+            ? compare.body.length > 0
+            : compare.diffsize !== undefined
+              ? compare.diffsize > 0
+              : sizeDelta !== undefined && sizeDelta !== 0;
     const payload: Record<string, unknown> = {
         changed,
         from: buildSidePayload('from', compare, args, fromSize, includeDiff),

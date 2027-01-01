@@ -308,7 +308,7 @@ BWiki 安装了 Moderation。账号没有 `skip-moderation` 权限时，编辑�
 - Windows：`%APPDATA%\bwiki-mcp-server\session.json`
 - 其他平台：`~/.config/bwiki-mcp-server/session.json`
 
-`bwiki-logout` 会删除它。会话就是普通文件，请像对待其他凭证一样对待它。
+`bwiki-logout` 会删除它。会话就是普通文件，请像对待其他凭证一样对待它。请勿同时执行命令行与 MCP 中彼此相反的登录、登出操作；应先等前一个操作完成。
 
 ### 会话失效时会怎样
 

@@ -80,12 +80,15 @@ class ModerationServiceImpl implements ModerationService {
         const response = (await mwn.request(params)) as ModerationPreloadResponse;
         const preload = response.query?.moderationpreload;
         // `missing` 表示该页没有自己的待审版本，字段值为空串。
-        if (preload === undefined || preload === null || 'missing' in preload) {
+        if (typeof preload !== 'object' || preload === null) {
+            throw new Error('Moderation API returned no preload object.');
+        }
+        if ('missing' in preload) {
             return undefined;
         }
         const { wikitext, comment } = preload;
         if (typeof wikitext !== 'string') {
-            return undefined;
+            throw new Error('Moderation API returned invalid wikitext.');
         }
         return {
             wikitext,

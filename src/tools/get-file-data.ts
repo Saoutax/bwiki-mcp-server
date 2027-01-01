@@ -102,7 +102,8 @@ const getFileData: Tool<typeof inputSchema> = {
             thumbwidth?: number;
             thumbheight?: number;
         };
-        const isImageMime = typeof info.mime === 'string' && info.mime.startsWith('image/');
+        const isImageMime =
+            typeof info.mime === 'string' && info.mime.toLowerCase().startsWith('image/');
         let fetchUrl: string | undefined;
         if (typeof thumb.thumburl === 'string' && thumb.thumburl !== '') {
             fetchUrl = thumb.thumburl;
@@ -157,7 +158,7 @@ const getFileData: Tool<typeof inputSchema> = {
         }
 
         // 确认取得的字节确实是图片后再输出 image 块。
-        const mimeType = fetched.contentType ?? info.mime;
+        const mimeType = (fetched.contentType ?? info.mime)?.toLowerCase();
         if (!mimeType?.startsWith('image/')) {
             return ctx.format.invalidInput(
                 `Fetched data for "${title}" is not an image (${fetched.contentType ?? info.mime ?? 'unknown type'}). Use get-file for its download URL.`,
