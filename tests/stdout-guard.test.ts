@@ -11,7 +11,8 @@
 import { Mwn } from 'mwn';
 import { message as mwnLogMessage } from 'mwn/build/log.js';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { guardStdout } from '../src/runtime/stdoutGuard.ts';
+import { guardStdout } from '../src/runtime/stdout-guard.ts';
+import { asRecord } from './fixtures/wiki.ts';
 
 const originalConsole = globalThis.console;
 const originalLogLevel = process.env.MCP_LOG_LEVEL;
@@ -23,14 +24,14 @@ beforeEach(() => {
     process.env.MCP_LOG_LEVEL = 'debug';
     stdoutChunks = [];
     stderrChunks = [];
-    vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: string | Uint8Array) => {
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: string | Uint8Array) => {
         stdoutChunks.push(String(chunk));
         return true;
-    }) as typeof process.stdout.write);
-    vi.spyOn(process.stderr, 'write').mockImplementation(((chunk: string | Uint8Array) => {
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: string | Uint8Array) => {
         stderrChunks.push(String(chunk));
         return true;
-    }) as typeof process.stderr.write);
+    });
 });
 
 afterEach(() => {
@@ -52,9 +53,9 @@ const strayStdoutTexts = (): string[] =>
         .join('')
         .split('\n')
         .filter(line => line.trim() !== '')
-        .map(line => JSON.parse(line) as { event?: string; text?: string })
+        .map(line => asRecord(JSON.parse(line)))
         .filter(entry => entry.event === 'stray_stdout')
-        .map(entry => entry.text ?? '');
+        .map(entry => (typeof entry.text === 'string' ? entry.text : ''));
 
 describe('stdout 守卫', () => {
     it('幂等安装，并把 mwn 日志流指向非 stdout 的写端', () => {

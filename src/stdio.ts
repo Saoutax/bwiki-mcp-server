@@ -10,16 +10,16 @@
  */
 
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { runLogin, runLogout } from './bwiki/cliLogin.ts';
+import { runLogin, runLogout } from './bwiki/cli-login.ts';
 import { sessionLiveness } from './bwiki/liveness.ts';
-import { readStoredSessionIfValid } from './bwiki/sessionGate.ts';
-import { loadConfigFromFile } from './config/loadConfig.ts';
+import { readStoredSessionIfValid } from './bwiki/session-gate.ts';
+import { loadConfigFromFile } from './config/load-config.ts';
 import { emitStartupBanner } from './runtime/banner.ts';
-import { createToolContext } from './runtime/createContext.ts';
-import { inFlight } from './runtime/inFlight.ts';
+import { createToolContext } from './runtime/create-context.ts';
+import { inFlight } from './runtime/in-flight.ts';
 import { logger } from './runtime/logger.ts';
 import { registerShutdownHandlers, resolveShutdownGrace } from './runtime/shutdown.ts';
-import { guardStdout } from './runtime/stdoutGuard.ts';
+import { guardStdout } from './runtime/stdout-guard.ts';
 import { createServer } from './server.ts';
 import { createAppState } from './wikis/state.ts';
 

@@ -7,37 +7,22 @@
  */
 
 import { Readable } from 'node:stream';
-import fetch, { FetchError } from 'node-fetch';
-import type { Mock } from 'vitest';
+import fetch, { FetchError, Headers, Response } from 'node-fetch';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../src/ssrfGuard.ts', () => {
-    class SsrfValidationError extends Error {
-        public constructor(message: string) {
-            super(message);
-            this.name = 'SsrfValidationError';
-        }
-    }
+vi.mock(import('../src/ssrf-guard.ts'), async original => {
+    const actual = await original();
     return {
-        SsrfValidationError,
-        assertPublicDestination: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]),
-        buildPinnedAgent: vi.fn(() => ({})),
+        ...actual,
+        assertPublicDestination: vi.fn<typeof actual.assertPublicDestination>(async () => [
+            { address: '93.184.216.34', family: 4 },
+        ]),
     };
 });
-
-vi.mock('node-fetch', () => {
-    class FetchError extends Error {
-        public constructor(message: string) {
-            super(message);
-            this.name = 'FetchError';
-        }
-    }
-    return {
-        default: vi.fn(),
-        Response: class Response {},
-        FetchError,
-    };
-});
+vi.mock(import('node-fetch'), async original => ({
+    ...(await original()),
+    default: vi.fn<typeof fetch>(),
+}));
 
 import {
     fetchFileBytes,
@@ -45,10 +30,10 @@ import {
     FileTooLargeError,
     HttpStatusError,
     shouldRescueToWiki,
-} from '../src/httpFetch.ts';
-import { SsrfValidationError } from '../src/ssrfGuard.ts';
+} from '../src/http-fetch.ts';
+import { SsrfValidationError } from '../src/ssrf-guard.ts';
 
-const fetchMock = fetch as unknown as Mock;
+const fetchMock = vi.mocked(fetch);
 
 interface FakeResponseOptions {
     contentType?: string;
@@ -66,13 +51,10 @@ const makeResponse = (body: Buffer, options: FakeResponseOptions = {}) => {
         headers.set('content-length', String(options.contentLength));
     }
     const status = options.status ?? 200;
-    return {
-        ok: status >= 200 && status < 300,
+    return new Response(Readable.from([body]), {
         status,
-        url: 'https://example.org/file.bin',
         headers,
-        body: Readable.from([body]),
-    };
+    });
 };
 
 const abortError = (): Error => {
@@ -110,8 +92,9 @@ describe('fetchGuardedBytes', () => {
         await fetchGuardedBytes('https://example.org/file.png', {
             headers: { Authorization: 'Bearer x' },
         });
-        const options = fetchMock.mock.calls[0]?.[1] as { headers: Record<string, string> };
-        expect(options.headers.Authorization).toBe('Bearer x');
+        expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+            headers: { Authorization: 'Bearer x' },
+        });
     });
 
     it('声明长度超限时提前拒绝', async () => {
@@ -145,7 +128,7 @@ describe('fetchGuardedBytes', () => {
     });
 
     it('SSRF 校验失败向上抛出', async () => {
-        const { assertPublicDestination } = await import('../src/ssrfGuard.ts');
+        const { assertPublicDestination } = await import('../src/ssrf-guard.ts');
         vi.mocked(assertPublicDestination).mockRejectedValueOnce(
             new SsrfValidationError('non-public address'),
         );

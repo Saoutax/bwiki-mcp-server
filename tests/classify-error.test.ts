@@ -8,16 +8,16 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { classifyError } from '../src/errors/classifyError.ts';
-import { CredentialResolutionError } from '../src/errors/credentialResolutionError.ts';
-import { WikiTimeoutError } from '../src/errors/wikiTimeoutError.ts';
+import { classifyError } from '../src/errors/classify-error.ts';
+import { CredentialResolutionError } from '../src/errors/credential-resolution-error.ts';
+import { WikiTimeoutError } from '../src/errors/wiki-timeout-error.ts';
 import {
     InsecureRedirectError,
     RedirectDropsBodyError,
     TooManyRedirectsError,
     UnusableLocationError,
-} from '../src/requestChain.ts';
-import { SsrfValidationError } from '../src/ssrfGuard.ts';
+} from '../src/request-chain.ts';
+import { SsrfValidationError } from '../src/ssrf-guard.ts';
 
 const withResponseStatus = (status: number, extra: Record<string, unknown> = {}): unknown => ({
     message: `Request failed with status code ${status}`,

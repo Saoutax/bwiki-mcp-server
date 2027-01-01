@@ -9,16 +9,17 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { Mwn } from 'mwn';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_EDIT_SUMMARY } from '../src/config/editSummary.ts';
+import { DEFAULT_EDIT_SUMMARY } from '../src/config/edit-summary.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
-import { ModerationServiceImpl } from '../src/services/moderationService.ts';
+import { ModerationServiceImpl } from '../src/services/moderation-service.ts';
 import { updatePage } from '../src/tools/update-page.ts';
+import { errorEnvelope, stubMwn, testContext } from './fixtures/wiki.ts';
 
 const SITE_INFO = { server: 'https://wiki.biligame.com', articlepath: '/demo' };
 
-const makeCtx = (mwn: Mwn, submitted: Record<string, unknown>[]): ToolContext =>
-    ({
+const makeCtx = (mwn: Mwn, submitted: Array<Record<string, unknown>>): ToolContext =>
+    testContext({
         mwn: async () => mwn,
         wikis: {
             get: () => undefined,
@@ -69,26 +70,22 @@ const makeCtx = (mwn: Mwn, submitted: Record<string, unknown>[]): ToolContext =>
         moderation: new ModerationServiceImpl(false),
         format: new ResponseFormatterImpl(),
         // 只需以上字段；其余成员在本次校验与提交路径上不会被读取。
-    }) as unknown as ToolContext;
+    });
 
 const fakeMwn = (readResult?: Record<string, unknown>): Mwn =>
-    ({
+    stubMwn({
         request: async () => ({ query: { pages: [{ length: 10 }] } }),
         read: async () =>
             readResult ?? { pageid: 1, title: 'P', revisions: [{ revid: 5, content: 'abc' }] },
-    }) as unknown as Mwn;
+    });
 
-const envelopeOf = (result: CallToolResult): { category: string; message: string } => {
-    const block = result.content[0];
-    const text = block !== undefined && 'text' in block ? String(block.text) : '';
-    return JSON.parse(text) as { category: string; message: string };
-};
+const envelopeOf = errorEnvelope;
 
 const run = async (
     args: Parameters<typeof updatePage.handle>[0],
     readResult?: Record<string, unknown>,
-): Promise<{ result: CallToolResult; submitted: Record<string, unknown>[] }> => {
-    const submitted: Record<string, unknown>[] = [];
+): Promise<{ result: CallToolResult; submitted: Array<Record<string, unknown>> }> => {
+    const submitted: Array<Record<string, unknown>> = [];
     const mwn = fakeMwn(readResult);
     const ctx = makeCtx(mwn, submitted);
     const result = await updatePage.handle(args, ctx);
@@ -200,6 +197,12 @@ describe('find-replace 豁免', () => {
     });
 });
 
+const page = (revid: number, content: string) => ({
+    pageid: 1,
+    title: 'P',
+    revisions: [{ revid, content }],
+});
+
 it('rejects replay with the original revision even when the replacement still matches', async () => {
     const args = {
         title: 'P',
@@ -208,11 +211,6 @@ it('rejects replay with the original revision even when the replacement still ma
         replaceWith: 'blackcat',
         latestId: 5,
     };
-    const page = (revid: number, content: string) => ({
-        pageid: 1,
-        title: 'P',
-        revisions: [{ revid, content }],
-    });
     const first = await run(args, page(5, 'cat'));
     expect(first.submitted[0]).toMatchObject({ text: 'blackcat', baserevid: 5 });
     const retry = await run(args, page(6, 'blackcat'));

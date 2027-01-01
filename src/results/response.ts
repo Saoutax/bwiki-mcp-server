@@ -1,5 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import type { ErrorCategory } from '../errors/classifyError.ts';
+import type { ErrorCategory } from '../errors/classify-error.ts';
 import type { ErrorEnvelope } from '../results/schemas.ts';
 import { formatPayload } from './format.ts';
 

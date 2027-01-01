@@ -1,12 +1,12 @@
 import type { CallToolResult, ImageContent, TextContent } from '@modelcontextprotocol/server';
 import type { ApiPage, ImageInfo } from 'mwn';
 import { z } from 'zod';
-import { fetchGuardedBytes, FileTooLargeError } from '../httpFetch.ts';
+import { fetchGuardedBytes, FileTooLargeError } from '../http-fetch.ts';
 import type { ToolContext } from '../runtime/context.ts';
-import { getRequestSignal } from '../runtime/requestContext.ts';
+import { getRequestSignal } from '../runtime/request-context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { toNamespaceTitle } from '../wikis/titlePrefix.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { toNamespaceTitle } from '../wikis/title-prefix.ts';
 
 const DEFAULT_IMAGE_WIDTH = 1024;
 const DEFAULT_TEXT_WIDTH = 512;

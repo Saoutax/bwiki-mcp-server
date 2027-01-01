@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { resolvePrefixForSearch } from '../wikis/titlePrefix.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { resolvePrefixForSearch } from '../wikis/title-prefix.ts';
 
 interface AllPagesEntry {
     pageid: number;

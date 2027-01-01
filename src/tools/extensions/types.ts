@@ -1,6 +1,6 @@
-import type { ErrorCategory } from '../../errors/classifyError.ts';
+import type { ErrorCategory } from '../../errors/classify-error.ts';
 import type { Tool } from '../../runtime/tool.ts';
-import type { WikiIdentity } from '../../wikis/wikiProbe.ts';
+import type { WikiIdentity } from '../../wikis/wiki-probe.ts';
 
 /**
  * 扩展名之外的能力条件，由站点的 siteinfo 快照回答。
@@ -25,7 +25,7 @@ interface ExtensionPack {
 
     /** 本包提供的工具。 */
     // oxlint-disable-next-line typescript/no-explicit-any
-    readonly tools: readonly Tool<any>[];
+    readonly tools: ReadonlyArray<Tool<any>>;
 
     /** 部分工具的附加门槛，与扩展门槛同时生效。 */
     readonly wikiGate?: WikiGate;
@@ -45,7 +45,7 @@ interface ExtensionPack {
      *
      * 每个形态一个码。
      */
-    readonly errorCodePrefixes?: readonly (readonly [RegExp, ErrorCategory])[];
+    readonly errorCodePrefixes?: ReadonlyArray<readonly [RegExp, ErrorCategory]>;
 }
 
 export type { WikiGate, ExtensionPack };

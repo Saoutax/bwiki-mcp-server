@@ -1,12 +1,12 @@
 import type { McpServer, RegisteredTool } from '@modelcontextprotocol/server';
-import { errorMessage } from '../errors/isErrnoException.ts';
+import { errorMessage } from '../errors/is-errno-exception.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import { dispatch } from '../runtime/dispatcher.ts';
 import { logger } from '../runtime/logger.ts';
 import type { Reconcile } from '../runtime/reconcile.ts';
 import { register } from '../runtime/register.ts';
 import { extensionPacks } from './extensions/index.ts';
-import { standardTools } from './standardTools.ts';
+import { standardTools } from './standard-tools.ts';
 
 // 站点管理工具（add-wiki / remove-wiki）刻意不提供：
 // 本服务的站点由配置决定，不存在运行时可添加的注册表。
@@ -33,7 +33,7 @@ const registerAllTools = (
     for (const pack of extensionPacks) {
         for (const tool of pack.tools) {
             const reg = registered.get(tool.name);
-            if (reg && reg.enabled) {
+            if (reg?.enabled) {
                 reg.disable();
             }
         }

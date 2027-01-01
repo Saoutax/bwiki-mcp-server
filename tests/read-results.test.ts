@@ -1,25 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchGuardedBytes } from '../src/httpFetch.ts';
+import { fetchGuardedBytes } from '../src/http-fetch.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
 import { comparePages } from '../src/tools/compare-pages.ts';
 import { getFileData } from '../src/tools/get-file-data.ts';
+import { stubMwn, testContext, wikiConfig } from './fixtures/wiki.ts';
 
-vi.mock('../src/httpFetch.ts', async importOriginal => ({
-    ...(await importOriginal<typeof import('../src/httpFetch.ts')>()),
-    fetchGuardedBytes: vi.fn(),
+vi.mock(import('../src/http-fetch.ts'), async importOriginal => ({
+    ...(await importOriginal()),
+    fetchGuardedBytes: vi.fn<typeof fetchGuardedBytes>(),
 }));
 
 const context = (reply: unknown): ToolContext =>
-    ({
-        activeWiki: { get: () => ({ key: 'test' }) },
-        mwn: async () => ({ request: async () => reply }),
+    testContext({
+        activeWiki: { get: () => ({ key: 'test', config: wikiConfig }) },
+        mwn: async () => stubMwn({ request: async () => reply }),
         siteInfoCache: {
             get: () => ({ server: 'https://wiki.test', articlepath: '/wiki/$1' }),
             isFresh: () => true,
         },
         format: new ResponseFormatterImpl(),
-    }) as unknown as ToolContext;
+    });
 
 describe('compare-pages compares content, not revision IDs', () => {
     it.each([

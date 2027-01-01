@@ -1,14 +1,13 @@
-import { LoginGateImpl, type LoginGate } from '../bwiki/loginGate.ts';
-import type { EditSummarySettings } from '../config/editSummary.ts';
-import type { Config } from '../config/loadConfig.ts';
-import { DEFAULT_SESSION_FILE } from '../config/loadConfig.ts';
-import { getRuntimeToken } from '../runtime/requestContext.ts';
-import { ActiveWikiImpl, type ActiveWiki } from './activeWiki.ts';
-import { MwnProviderImpl, type MwnProvider } from './mwnProvider.ts';
-import { SiteInfoCacheImpl, type SiteInfoCache } from './siteInfoCache.ts';
-import { UploadDirsImpl, type UploadDirs } from './uploadDirs.ts';
-import { WikiProbeImpl, type WikiProbe } from './wikiProbe.ts';
-import { WikiRegistryImpl, type WikiRegistry } from './wikiRegistry.ts';
+import { type LoginGate, LoginGateImpl } from '../bwiki/login-gate.ts';
+import type { EditSummarySettings } from '../config/edit-summary.ts';
+import { type Config, DEFAULT_SESSION_FILE } from '../config/load-config.ts';
+import { getRuntimeToken } from '../runtime/request-context.ts';
+import { type ActiveWiki, ActiveWikiImpl } from './active-wiki.ts';
+import { type MwnProvider, MwnProviderImpl } from './mwn-provider.ts';
+import { type SiteInfoCache, SiteInfoCacheImpl } from './site-info-cache.ts';
+import { type UploadDirs, UploadDirsImpl } from './upload-dirs.ts';
+import { type WikiProbe, WikiProbeImpl } from './wiki-probe.ts';
+import { type WikiRegistry, WikiRegistryImpl } from './wiki-registry.ts';
 
 interface AppState {
     readonly wikiRegistry: WikiRegistry;

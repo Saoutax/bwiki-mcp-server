@@ -7,11 +7,10 @@
 
 import type { ApiParams } from 'mwn';
 import { describe, expect, it } from 'vitest';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
-import type { ToolContext } from '../src/runtime/context.ts';
 import { searchPageByPrefix } from '../src/tools/search-page-by-prefix.ts';
-import type { SiteInfo } from '../src/wikis/siteInfoCache.ts';
+import type { SiteInfo } from '../src/wikis/site-info-cache.ts';
+import { errorEnvelope, stubMwn, testContext, wikiConfig } from './fixtures/wiki.ts';
 
 const siteInfo: SiteInfo = {
     server: 'https://wiki.example.org',
@@ -22,31 +21,28 @@ const siteInfo: SiteInfo = {
 
 /** 记录请求参数，返回预设响应的 mwn 替身。 */
 const makeCtx = (response: unknown = { batchcomplete: true, query: { allpages: [] } }) => {
-    const requests: Record<string, unknown>[] = [];
-    const mwn = {
+    const requests: Array<Record<string, unknown>> = [];
+    const mwn = stubMwn({
         request: async (params: ApiParams) => {
-            requests.push(params as Record<string, unknown>);
+            requests.push(params);
             return response;
         },
-    };
-    const ctx = {
+    });
+    const ctx = testContext({
         mwn: async () => mwn,
         activeWiki: {
-            get: () => ({ key: 'test', config: {} as unknown as WikiConfig }),
+            get: () => ({ key: 'test', config: wikiConfig }),
         },
         siteInfoCache: {
             get: () => siteInfo,
             isFresh: () => true,
         },
         format: new ResponseFormatterImpl(),
-    } as unknown as ToolContext;
+    });
     return { ctx, requests };
 };
 
-const envelopeOf = (result: { content: unknown[] }): { category: string; message: string } => {
-    const first = result.content[0] as { text: string } | undefined;
-    return JSON.parse(first?.text ?? '{}') as { category: string; message: string };
-};
+const envelopeOf = errorEnvelope;
 
 describe('search-page-by-prefix 命名空间前缀', () => {
     it('已知前缀被拆成裸前缀与 apnamespace', async () => {

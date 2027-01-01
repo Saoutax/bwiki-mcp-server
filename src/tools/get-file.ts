@@ -3,8 +3,8 @@ import type { ApiPage, ImageInfo } from 'mwn';
 import { z } from 'zod';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import { toNamespaceTitle } from '../wikis/titlePrefix.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
+import { toNamespaceTitle } from '../wikis/title-prefix.ts';
 
 const inputSchema = {
     title: z.string().describe('File title (with or without the "File:" prefix)'),

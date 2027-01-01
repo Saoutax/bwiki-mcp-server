@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { SiteInfo } from '../src/wikis/siteInfoCache.ts';
-import { resolvePrefixForSearch, toNamespaceTitle } from '../src/wikis/titlePrefix.ts';
+import type { SiteInfo } from '../src/wikis/site-info-cache.ts';
+import { resolvePrefixForSearch, toNamespaceTitle } from '../src/wikis/title-prefix.ts';
 
 const siteInfo: SiteInfo = {
     server: 'https://wiki.biligame.com',
@@ -72,11 +72,8 @@ describe('toNamespaceTitle - File 命名空间', () => {
 
     it('跨命名空间前缀报错', () => {
         const result = toNamespaceTitle('Category:Characters', 6, siteInfo);
-        expect('error' in result).toBe(true);
-        if ('error' in result) {
-            expect(result.error).toContain('namespace 14');
-            expect(result.error).toContain('File');
-        }
+        expect(result).toHaveProperty('error', expect.stringContaining('namespace 14'));
+        expect(result).toHaveProperty('error', expect.stringContaining('File'));
     });
 
     it('未知前缀的冒号属于标题文本', () => {
@@ -200,10 +197,7 @@ describe('resolvePrefixForSearch', () => {
 
     it('显式命名空间与推断冲突时报错', () => {
         const result = resolvePrefixForSearch('File:Ab', 14, siteInfo);
-        expect('error' in result).toBe(true);
-        if ('error' in result) {
-            expect(result.error).toContain('conflict');
-        }
+        expect(result).toHaveProperty('error', expect.stringContaining('conflict'));
     });
 
     it('前缀后无文本时报错', () => {

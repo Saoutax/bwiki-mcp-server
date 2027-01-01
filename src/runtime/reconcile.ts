@@ -1,9 +1,9 @@
 import type { RegisteredTool } from '@modelcontextprotocol/server';
-import type { WikiConfig } from '../config/loadConfig.ts';
+import type { WikiConfig } from '../config/load-config.ts';
 import type { ExtensionPack } from '../tools/extensions/types.ts';
-import type { WikiProbe } from '../wikis/wikiProbe.ts';
-import type { WikiRegistry } from '../wikis/wikiRegistry.ts';
-import { WRITE_TOOL_NAMES } from './wikiCapability.ts';
+import type { WikiProbe } from '../wikis/wiki-probe.ts';
+import type { WikiRegistry } from '../wikis/wiki-registry.ts';
+import { WRITE_TOOL_NAMES } from './wiki-capability.ts';
 
 type Reconcile = () => Promise<void>;
 

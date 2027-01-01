@@ -9,20 +9,20 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Mwn } from 'mwn';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
+import type { WikiConfig } from '../src/config/load-config.ts';
 import { logger } from '../src/runtime/logger.ts';
-import { ActiveWikiImpl } from '../src/wikis/activeWiki.ts';
-import { MwnProviderImpl, injectPassportCookie } from '../src/wikis/mwnProvider.ts';
-import { WikiRegistryImpl } from '../src/wikis/wikiRegistry.ts';
+import { ActiveWikiImpl } from '../src/wikis/active-wiki.ts';
+import { injectPassportCookie, MwnProviderImpl } from '../src/wikis/mwn-provider.ts';
+import { WikiRegistryImpl } from '../src/wikis/wiki-registry.ts';
+import { stubMwn } from './fixtures/wiki.ts';
 
 interface FakeMwnInstance {
     readonly cookies: string[];
     recordAtSiteInfo: string[] | null;
 }
 
-const { FakeMwn } = vi.hoisted(() => {
+const { FakeMwn: MockMwn } = vi.hoisted(() => {
     class FakeMwn {
         public static instances: FakeMwn[] = [];
 
@@ -64,7 +64,7 @@ const { FakeMwn } = vi.hoisted(() => {
     return { FakeMwn };
 });
 
-vi.mock('mwn', () => ({ Mwn: FakeMwn }));
+vi.mock('mwn', () => ({ Mwn: MockMwn }));
 
 let dir: string;
 let sessionFile: string;
@@ -88,10 +88,10 @@ const writeSession = async (record: Record<string, unknown>): Promise<void> => {
     await writeFile(sessionFile, JSON.stringify(record), 'utf8');
 };
 
-const instance = (index: number): FakeMwnInstance => FakeMwn.instances[index] as FakeMwnInstance;
+const instance = (index: number): FakeMwnInstance => MockMwn.instances[index];
 
 beforeEach(async () => {
-    FakeMwn.instances.length = 0;
+    MockMwn.instances.length = 0;
     dir = await mkdtemp(join(tmpdir(), 'bwiki-session-store-'));
     sessionFile = join(dir, 'session.json');
 });
@@ -105,7 +105,7 @@ describe('passport 会话缓存', () => {
         const provider = makeProvider();
 
         await provider.get('ci');
-        expect(FakeMwn.instances).toHaveLength(1);
+        expect(MockMwn.instances).toHaveLength(1);
         expect(instance(0).cookies).toEqual([]);
 
         // 登录成功后写入会话：下一次读取必须重新读盘，而不是复述旧结论。
@@ -113,7 +113,7 @@ describe('passport 会话缓存', () => {
         provider.invalidate('ci');
         await provider.get('ci');
 
-        expect(FakeMwn.instances).toHaveLength(2);
+        expect(MockMwn.instances).toHaveLength(2);
         expect(instance(1).recordAtSiteInfo).toContain('SESSDATA=abc; Path=/');
     });
 
@@ -126,7 +126,7 @@ describe('passport 会话缓存', () => {
         provider.invalidate('ci');
         await provider.get('ci');
 
-        expect(FakeMwn.instances).toHaveLength(2);
+        expect(MockMwn.instances).toHaveLength(2);
         expect(instance(1).recordAtSiteInfo).toContain('SESSDATA=abc; Path=/');
     });
 
@@ -155,7 +155,7 @@ describe('injectPassportCookie', () => {
     const apiUrl = 'https://example.invalid/ci/api.php';
 
     it('逐条 await 注入，单条失败只告警且不泄露值', async () => {
-        const setCookie = vi.fn(async (raw: string) => {
+        const setCookie = vi.fn<(raw: string) => Promise<void>>(async (raw: string) => {
             if (raw.startsWith('bad=')) {
                 throw new Error('invalid cookie');
             }
@@ -163,7 +163,7 @@ describe('injectPassportCookie', () => {
         const warning = vi.spyOn(logger, 'warning');
 
         await injectPassportCookie(
-            { cookieJar: { setCookie } } as unknown as Mwn,
+            stubMwn({ cookieJar: { setCookie } }),
             'good=1; bad=2; =novalue; novalue=',
             apiUrl,
         );
@@ -173,7 +173,7 @@ describe('injectPassportCookie', () => {
             'bad=2; Path=/',
         ]);
         expect(warning).toHaveBeenCalledTimes(1);
-        const message = String(warning.mock.calls[0]?.[0]);
+        const message = warning.mock.calls[0]?.[0];
         expect(message).toContain('bad');
         expect(message).not.toContain('bad=2');
     });
@@ -185,11 +185,7 @@ describe('injectPassportCookie', () => {
             settled += 1;
         };
 
-        await injectPassportCookie(
-            { cookieJar: { setCookie } } as unknown as Mwn,
-            'a=1; b=2',
-            apiUrl,
-        );
+        await injectPassportCookie(stubMwn({ cookieJar: { setCookie } }), 'a=1; b=2', apiUrl);
 
         expect(settled).toBe(2);
     });

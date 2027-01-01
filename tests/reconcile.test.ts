@@ -7,14 +7,14 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
 import {
     buildExtensionRules,
     computeDesiredEnabledState,
     type ReconcileContext,
 } from '../src/runtime/reconcile.ts';
 import type { ExtensionPack } from '../src/tools/extensions/types.ts';
-import type { WikiProbe } from '../src/wikis/wikiProbe.ts';
+import type { WikiProbe } from '../src/wikis/wiki-probe.ts';
+import { wikiConfig } from './fixtures/wiki.ts';
 
 const SMW_TOOLS = ['smw-query', 'smw-list-properties'] as const;
 
@@ -29,15 +29,13 @@ const reachable = (extensions: readonly string[] = []): ProbeIdentity => ({
 const unreachable = (): ProbeIdentity => ({ reachable: false, extensions: new Set() });
 
 const makeContext = (identities: Record<string, ProbeIdentity>): ReconcileContext => {
-    const allWikis = Object.fromEntries(
-        Object.keys(identities).map(key => [key, {} as WikiConfig]),
-    );
+    const allWikis = Object.fromEntries(Object.keys(identities).map(key => [key, wikiConfig]));
     const wikiProbe = {
         inspect: async (key: string): Promise<ProbeIdentity> => identities[key] ?? unreachable(),
         hasExtension: async (key: string, name: string): Promise<boolean> =>
             identities[key]?.extensions.has(name) ?? false,
         hasAnyExtension: async (key: string, names: readonly string[]): Promise<boolean> =>
-            names.some(name => identities[key]?.extensions.has(name) === true),
+            names.some(name => identities[key]?.extensions.has(name)),
         invalidate: (): void => {},
     };
     return {
@@ -46,7 +44,7 @@ const makeContext = (identities: Record<string, ProbeIdentity>): ReconcileContex
         allowManagement: false,
         transport: 'stdio',
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 测试替身，只实现规则用到的成员
-        wikiProbe: wikiProbe as unknown as WikiProbe,
+        wikiProbe,
     };
 };
 

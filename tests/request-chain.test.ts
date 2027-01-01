@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { firstRequest } from '../src/requestChain.ts';
+import { firstRequest } from '../src/request-chain.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
 import { buildPageUrl } from '../src/wikis/utils.ts';
 

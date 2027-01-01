@@ -1,22 +1,21 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 /**
  * 编辑服务中上传逻辑的单元测试。
  *
  * 覆盖：text 可选（undefined 不发送）、ignorewarnings 由调用方决定、
  * payload/token 不可被 params 覆盖、上传结果判定，以及本地文件的普通文件校验。
  */
-
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Mwn } from 'mwn';
 import type { ApiUploadParams } from 'types-mediawiki-api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
     assertUploadResult,
     EditServiceImpl,
     UploadWarningError,
-} from '../src/services/editService.ts';
-import { UploadValidationError } from '../src/uploadGuard.ts';
+} from '../src/services/edit-service.ts';
+import { UploadValidationError } from '../src/upload-guard.ts';
+import { asRecord, stubMwn } from './fixtures/wiki.ts';
 
 interface RecordedRequest {
     params: Record<string, unknown>;
@@ -26,13 +25,13 @@ interface RecordedRequest {
 /** mwn 的替身：记录请求参数并返回预设的 upload 结果。 */
 const makeMwn = (upload: unknown = { result: 'Success', filename: 'X.png' }) => {
     const requests: RecordedRequest[] = [];
-    const mwn = {
+    const mwn = stubMwn({
         getCsrfToken: async () => 'csrf-token',
         request: async (params: unknown, options?: unknown) => {
-            requests.push({ params: params as Record<string, unknown>, options });
+            requests.push({ params: asRecord(params), options });
             return { upload };
         },
-    } as unknown as Mwn;
+    });
     return { mwn, requests };
 };
 
@@ -106,13 +105,13 @@ describe('submitUploadFromBytes 参数组装', () => {
         const { mwn, requests } = makeMwn();
         const data = Buffer.from('abc');
         // 故意传入与真实类型不符的覆盖值，验证服务端字段优先级。
-        const overrides = {
+        const overrides: ApiUploadParams = { comment: 'c' };
+        Object.assign(overrides, {
             action: 'delete',
             file: 'evil',
             filename: 'Evil.png',
             token: 'evil-token',
-            comment: 'c',
-        } as unknown as ApiUploadParams;
+        });
         await new EditServiceImpl([]).submitUploadFromBytes(
             mwn,
             data,
@@ -211,9 +210,7 @@ describe('submitUpload 本地文件', () => {
         );
         const sent = requests[0]?.params ?? {};
         expect(sent.filename).toBe('File:image.png');
-        const file = sent.file as { stream: Buffer; name: string };
-        expect(file.name).toBe('image.png');
-        expect(file.stream.toString('utf8')).toBe('PNGDATA');
+        expect(sent.file).toMatchObject({ name: 'image.png', stream: Buffer.from('PNGDATA') });
     });
 
     it('目录不是普通文件，报 UploadValidationError', async () => {

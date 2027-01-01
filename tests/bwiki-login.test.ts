@@ -10,17 +10,18 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LoginGateImpl, loginMutex } from '../src/bwiki/loginGate.ts';
-import { loginViaOfficialPage } from '../src/bwiki/passportLogin.ts';
-import type { WikiConfig } from '../src/config/loadConfig.ts';
+import { LoginGateImpl, loginMutex } from '../src/bwiki/login-gate.ts';
+import { loginViaOfficialPage } from '../src/bwiki/passport-login.ts';
+import type { WikiConfig } from '../src/config/load-config.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import type { ToolContext } from '../src/runtime/context.ts';
 import { logger } from '../src/runtime/logger.ts';
 import { bwikiLogin } from '../src/tools/bwiki-login.ts';
-import { ActiveWikiImpl } from '../src/wikis/activeWiki.ts';
-import { WikiRegistryImpl } from '../src/wikis/wikiRegistry.ts';
+import { ActiveWikiImpl } from '../src/wikis/active-wiki.ts';
+import { WikiRegistryImpl } from '../src/wikis/wiki-registry.ts';
+import { asRecord, testContext } from './fixtures/wiki.ts';
 
-const { FakeIdentity, identityState } = vi.hoisted(() => {
+const { FakeIdentity: MockIdentity, identityState } = vi.hoisted(() => {
     const state = {
         apiUrls: [] as string[],
         cookies: [] as string[],
@@ -49,11 +50,13 @@ const { FakeIdentity, identityState } = vi.hoisted(() => {
 });
 
 vi.mock('../src/bwiki/identity.ts', () => ({
-    Identity: FakeIdentity,
+    Identity: MockIdentity,
     NotLoggedInError: class NotLoggedInError extends Error {},
 }));
 
-vi.mock('../src/bwiki/passportLogin.ts', () => ({ loginViaOfficialPage: vi.fn() }));
+vi.mock('../src/bwiki/passport-login.ts', () => ({
+    loginViaOfficialPage: vi.fn<typeof loginViaOfficialPage>(),
+}));
 
 const loginMock = vi.mocked(loginViaOfficialPage);
 
@@ -87,18 +90,18 @@ const makeCtx = (
         markAuthenticated(uid);
     });
     return {
+        ...testContext({}),
         wikis: registry,
         activeWiki: new ActiveWikiImpl(defaultKey, registry),
         loginGate,
         logger,
         format: new ResponseFormatterImpl(),
-    } as unknown as ToolContext;
+    };
 };
 
 const envelopeOf = (result: {
     content: Array<{ type: string; text?: string }>;
-}): Record<string, unknown> =>
-    JSON.parse(result.content[0]?.text ?? '{}') as Record<string, unknown>;
+}): Record<string, unknown> => asRecord(JSON.parse(result.content[0]?.text ?? '{}'));
 
 beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'bwiki-login-tool-'));
@@ -109,12 +112,12 @@ beforeEach(async () => {
     identityState.canEdit = true;
     identityState.failure = null;
     loginMock.mockReset();
-    await vi.waitFor(() => expect(loginMutex.isBusy()).toBe(false));
+    await vi.waitUntil(() => !loginMutex.isBusy());
 });
 
 afterEach(async () => {
     vi.unstubAllEnvs();
-    await vi.waitFor(() => expect(loginMutex.isBusy()).toBe(false));
+    await vi.waitUntil(() => !loginMutex.isBusy());
     await rm(dir, { recursive: true, force: true });
 });
 
@@ -128,17 +131,13 @@ describe('bwiki-login', () => {
             },
             false,
         );
-        const markAuthenticated = vi.fn();
+        const markAuthenticated = vi.fn<(uid: string) => void>();
         const ctx = makeCtx(registry, 'ci', markAuthenticated);
 
         const result = await bwikiLogin.handle({}, ctx);
 
         expect(result.isError).not.toBe(true);
-        const payload = result.structuredContent as {
-            userId: string;
-            canEdit: boolean;
-            sessionFile: string;
-        };
+        const payload = asRecord(result.structuredContent);
         expect(payload.userId).toBe('100000000');
         expect(payload.canEdit).toBe(true);
         expect(payload.sessionFile).toBe(sessionFile);
@@ -160,7 +159,7 @@ describe('bwiki-login', () => {
         const browser = deferred<{ cookie: string; userId: string }>();
         loginMock.mockReturnValue(browser.promise);
         const registry = new WikiRegistryImpl({ ci: wikiConfig('ci', sessionFile) }, false);
-        const markAuthenticated = vi.fn();
+        const markAuthenticated = vi.fn<(uid: string) => void>();
         const ctx = makeCtx(registry, 'ci', markAuthenticated);
         const login = bwikiLogin.handle({}, ctx);
         await ctx.loginGate.forget();
@@ -173,7 +172,7 @@ describe('bwiki-login', () => {
     it('BWIKI_MCP_NO_BROWSER_LOGIN=1 时返回认证错误且不开浏览器', async () => {
         vi.stubEnv('BWIKI_MCP_NO_BROWSER_LOGIN', '1');
         const registry = new WikiRegistryImpl({ ci: wikiConfig('ci', sessionFile) }, false);
-        const ctx = makeCtx(registry, 'ci', vi.fn());
+        const ctx = makeCtx(registry, 'ci', vi.fn<(uid: string) => void>());
 
         const result = await bwikiLogin.handle({}, ctx);
 
@@ -188,7 +187,7 @@ describe('bwiki-login', () => {
         const held = deferred<void>();
         expect(loginMutex.tryRun(() => held.promise)).not.toBeNull();
         const registry = new WikiRegistryImpl({ ci: wikiConfig('ci', sessionFile) }, false);
-        const ctx = makeCtx(registry, 'ci', vi.fn());
+        const ctx = makeCtx(registry, 'ci', vi.fn<(uid: string) => void>());
 
         const result = await bwikiLogin.handle({}, ctx);
 
@@ -197,14 +196,14 @@ describe('bwiki-login', () => {
         expect(loginMock).not.toHaveBeenCalled();
 
         held.resolve();
-        await vi.waitFor(() => expect(loginMutex.isBusy()).toBe(false));
+        await vi.waitUntil(() => !loginMutex.isBusy());
     });
 
     it('身份校验失败时不写会话、不标记已登录', async () => {
         identityState.failure = new Error('wiki 未识别登录态');
         loginMock.mockResolvedValue({ cookie: 'SESSDATA=abc', userId: '100000000' });
         const registry = new WikiRegistryImpl({ ci: wikiConfig('ci', sessionFile) }, false);
-        const markAuthenticated = vi.fn();
+        const markAuthenticated = vi.fn<(uid: string) => void>();
         const ctx = makeCtx(registry, 'ci', markAuthenticated);
 
         await expect(bwikiLogin.handle({}, ctx)).rejects.toThrow('wiki 未识别登录态');
@@ -218,7 +217,7 @@ describe('bwiki-login', () => {
             { other: wikiConfig('other', join(dir, 'other.json')) },
             false,
         );
-        const ctx = makeCtx(registry, 'ci', vi.fn());
+        const ctx = makeCtx(registry, 'ci', vi.fn<(uid: string) => void>());
 
         const result = await bwikiLogin.handle({}, ctx);
 

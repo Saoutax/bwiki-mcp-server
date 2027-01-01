@@ -4,15 +4,17 @@
  * 会话文件同时保存 passport cookie 与 wiki 会话 cookie，两者均可认证，优先后者。
  */
 import { readFile } from 'node:fs/promises';
-import { DEFAULT_SESSION_FILE } from '../config/loadConfig.ts';
+import { z } from 'zod';
+import { DEFAULT_SESSION_FILE } from '../config/load-config.ts';
 
-interface StoredSession {
-    passportCookie: string;
-    wikiCookie: string;
-    userId: string;
-    refreshToken?: string;
-    savedAt: number;
-}
+const storedSessionSchema = z.object({
+    passportCookie: z.string().default(''),
+    wikiCookie: z.string().default(''),
+    userId: z.string().min(1),
+    refreshToken: z.string().optional(),
+    savedAt: z.number().optional(),
+});
+type StoredSession = z.infer<typeof storedSessionSchema>;
 
 /**
  * 读取会话文件，缺失或不可用时返回 null。
@@ -24,12 +26,12 @@ const readSessionFile = async (
     file: string = DEFAULT_SESSION_FILE,
 ): Promise<StoredSession | null> => {
     try {
-        const parsed = JSON.parse(await readFile(file, 'utf8')) as StoredSession | null;
-        if (parsed === null || typeof parsed !== 'object') {
+        const result = storedSessionSchema.safeParse(JSON.parse(await readFile(file, 'utf8')));
+        if (!result.success) {
             return null;
         }
-        const hasCookie = Boolean(parsed.wikiCookie || parsed.passportCookie);
-        return parsed.userId && hasCookie ? parsed : null;
+        const parsed = result.data;
+        return parsed.wikiCookie || parsed.passportCookie ? parsed : null;
     } catch {
         return null;
     }

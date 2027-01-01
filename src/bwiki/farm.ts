@@ -6,7 +6,7 @@
  * 站点代号取自域名链接的路径段，统一以 https 报告。
  */
 
-import { FARM_HOST, loadConfigFromFile } from '../config/loadConfig.ts';
+import { FARM_HOST, loadConfigFromFile } from '../config/load-config.ts';
 import { USER_AGENT } from '../runtime/constants.ts';
 
 interface FarmWiki {
@@ -118,13 +118,13 @@ const wikiCodeFromDomain = (cell: string): string => {
     } catch {
         // 相对 href 仅在以 / 开头时采用。
         const path = href.startsWith('/') ? href : '';
-        const code = path.split('/').filter(Boolean)[0] ?? '';
+        const code = path.split('/').find(Boolean) ?? '';
         return /^[a-z0-9-]+$/.test(code) ? code : '';
     }
     if (url.hostname !== FARM_HOST) {
         return '';
     }
-    const code = url.pathname.split('/').filter(Boolean)[0] ?? '';
+    const code = url.pathname.split('/').find(Boolean) ?? '';
     return /^[a-z0-9-]+$/.test(code) ? code : '';
 };
 
@@ -141,8 +141,8 @@ const parseTextOf = (data: unknown): string | null => {
     if (typeof text === 'string') {
         return text;
     }
-    if (typeof text === 'object' && text !== null) {
-        const star = (text as { '*': unknown })['*'];
+    if (typeof text === 'object' && text !== null && '*' in text) {
+        const star = text['*'];
         if (typeof star === 'string') {
             return star;
         }
@@ -153,13 +153,13 @@ const parseTextOf = (data: unknown): string | null => {
 /** HTML to plain text: drop tags, decode the few entities the roster uses. */
 const stripTags = (html: string): string =>
     html
-        .replace(/<[^>]*>/g, '')
-        .replace(/&nbsp;/g, ' ')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/\s+/g, ' ')
+        .replaceAll(/<[^>]*>/g, '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll(/\s+/g, ' ')
         .trim();
 
 /** 名册全部站点，并标注哪些已在配置中。匿名可取，凭证不影响结果。 */

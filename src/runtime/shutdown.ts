@@ -25,7 +25,9 @@ interface InFlightCounterReader {
     readonly count: () => number;
 }
 
-type StdioCloseable = { close(): Promise<void> | void };
+interface StdioCloseable {
+    close(): Promise<void> | void;
+}
 
 interface ShutdownDeps {
     readonly transport: 'http' | 'stdio';

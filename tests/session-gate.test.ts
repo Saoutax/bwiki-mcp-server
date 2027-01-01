@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoredSession } from '../src/bwiki/cookie.ts';
 
 const state = vi.hoisted(() => ({
-    instances: [] as unknown[],
+    instances: [] as FakeInstance[],
     deadlineCalls: [] as Array<{ timeoutMs: number; phase: string }>,
     deadlineSignals: [] as AbortSignal[],
     userinfoResult: { name: '100000000' } as { name?: string; userName?: string } | undefined,
@@ -65,7 +65,7 @@ vi.mock('mwn', () => {
     return { Mwn: FakeMwn };
 });
 
-vi.mock('../src/runtime/callDeadline.ts', () => ({
+vi.mock('../src/runtime/call-deadline.ts', () => ({
     WIKI_CALL_TIMEOUT_MS: 150_000,
     WIKI_CONNECT_TIMEOUT_MS: 30_000,
     callDeadline: (timeoutMs: number, phase: string) => {
@@ -76,7 +76,7 @@ vi.mock('../src/runtime/callDeadline.ts', () => ({
     },
 }));
 
-vi.mock('../src/config/loadConfig.ts', () => ({
+vi.mock('../src/config/load-config.ts', () => ({
     DEFAULT_SESSION_FILE: '/tmp/session.json',
     loadConfigFromFile: () => state.config,
 }));
@@ -88,7 +88,7 @@ vi.mock('../src/wikis/state.ts', () => ({
     },
 }));
 
-const { probeIdentity } = await import('../src/bwiki/sessionGate.ts');
+const { probeIdentity } = await import('../src/bwiki/session-gate.ts');
 
 interface FakeInstance {
     readonly options: { apiUrl?: string; userAgent?: string };
@@ -96,7 +96,7 @@ interface FakeInstance {
     readonly rawRequestSignals: Array<AbortSignal | undefined>;
 }
 
-const fakeInstances = (): FakeInstance[] => state.instances as unknown as FakeInstance[];
+const fakeInstances = (): FakeInstance[] => state.instances;
 
 const session = (overrides: Partial<StoredSession> = {}): StoredSession => ({
     passportCookie: 'SESSDATA=passport',

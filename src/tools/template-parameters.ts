@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { DEFAULT_CONTENT_MAX_BYTES } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
-import type { SiteInfo } from '../wikis/siteInfoCache.ts';
+import type { SiteInfo } from '../wikis/site-info-cache.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
 import { formatEditComment } from '../wikis/utils.ts';
 import { submitEdit } from './update-page.ts';
 
@@ -48,10 +48,10 @@ const load = async (ctx: ToolContext, title: string, template: string) => {
     const page = await mwn.read(title, { rvprop: 'ids|content|contentmodel', redirects: false });
     const rev = page.revisions?.[0];
     if (page.invalid) {
-        return { error: ctx.format.invalidInput('Invalid page title: ' + title) };
+        return { error: ctx.format.invalidInput(`Invalid page title: ${title}`) };
     }
     if (page.missing) {
-        return { error: ctx.format.notFound('Page not found: ' + title) };
+        return { error: ctx.format.notFound(`Page not found: ${title}`) };
     }
     if (!rev?.revid || typeof rev.content !== 'string') {
         return {
@@ -148,7 +148,7 @@ const updateTemplateParameter: Tool<typeof editSchema> = {
         if (value === null) {
             old?.remove();
         } else {
-            const probe = r.parse('{{Probe|' + parameter + '=' + value + '}}');
+            const probe = r.parse(`{{Probe|${parameter}=${value}}}`);
             const item = probe.querySelector<TranscludeToken>('template');
             const [arg] = item?.getAllArgs() ?? [];
             if (

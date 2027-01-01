@@ -368,7 +368,7 @@ pnpm run test:writes        # 写路径全流程
 
 `pnpm run test:writes` 会完整走一遍写路径——创建、读回、修改、验证、查历史、删除——在真实 wiki 上留下真实页面。它不在 `pnpm test` 之内，不得无人值守地运行。
 
-发布由 release-please 管理：合并 release PR 后自动创建 tag 与 GitHub Release，并把 `dist/bundle.cjs` 与 `config.example.json` 上传为附件。`pnpm publish` 仍可手动发布到 npm（`prepack` 会自动构建）。
+在干净且已同步的主分支运行 `pnpm release`，选择版本并确认。Bumpp 会更新版本，通过 Changelogen 写入不含贡献者署名的变更日志，然后提交并推送版本标签。标签触发 GitHub Release，附上 CJS、配置示例和对应版本的源码包，不自动发布到 npm。上传中断时，在 Actions → Release 手动输入原标签重试，无需再次升版。
 
 CI 在 Node 22/24/26 上运行 lint、format check、typecheck、build 与 vitest 单元测试。
 
@@ -383,9 +383,9 @@ CI 在 Node 22/24/26 上运行 lint、format check、typecheck、build 与 vites
 - `tests/` — vitest 单元测试，直接导入 `src/`，离线运行。
 - `scripts/` — 构建脚本与需要真实会话/网络的手工探针。
 - `docs/` — 登录方案、mwn 兼容性、会话失效处理的结论记录。
-- `.oxlintrc.json` / `.oxfmtrc.json` — lint 与格式化配置。
-- `.github/workflows/` — CI 与 release-please 工作流。
-- `release-please-config.json` / `.release-please-manifest.json` — release-please 配置与版本基线。
+- `oxlint.config.ts` / `oxfmt.config.ts` — 使用 `@saoutax/config` 的 lint 与格式化配置。
+- `.github/workflows/` — CI 与标签发布工作流。
+- `bump.config.ts` — 版本号、变更日志和 Git 标签配置。
 
 ## 按模板参数编辑
 

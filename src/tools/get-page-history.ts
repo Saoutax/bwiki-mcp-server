@@ -99,7 +99,7 @@ const getPageHistory: Tool<typeof inputSchema> = {
         let truncation: TruncationInfo | null = null;
         if (response.continue?.rvcontinue && filteredRevisions.length > 0) {
             const walkingForward = newerThan !== undefined;
-            const anchorRev = filteredRevisions[filteredRevisions.length - 1].revid!;
+            const anchorRev = filteredRevisions.at(-1)!.revid!;
             truncation = {
                 reason: 'more-available',
                 returnedCount: filteredRevisions.length,

@@ -19,12 +19,12 @@
  */
 
 import { dirname, join } from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { probeTarget } from './probe-target.mjs';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const target = probeTarget();
 const results = [];
 const report = (name, ok, detail) => {
@@ -56,8 +56,8 @@ const client = new Client({ name: 'bwiki-mcp-server-smoke', version: '0.1.0' });
 try {
     await client.connect(transport);
     report('连接到 stdio 服务', true);
-} catch (err) {
-    report('连接到 stdio 服务', false, err.message);
+} catch (error) {
+    report('连接到 stdio 服务', false, error.message);
     console.log('\n0/1 通过（服务未能启动，先构建：pnpm run build）');
     process.exit(1);
 }
@@ -66,7 +66,7 @@ try {
 
 try {
     const { tools } = await client.listTools();
-    const names = tools.map(t => t.name).sort();
+    const names = tools.map(t => t.name).toSorted();
     report('列出工具', tools.length > 0, `${tools.length} 个工具: ${names.join(', ')}`);
 
     const mustHave = [
@@ -102,8 +102,8 @@ try {
     // two configured wikis because it only ever listed config.json.
     const hasListWikis = names.includes('list-wikis');
     report('list-wikis 常驻', hasListWikis, hasListWikis ? '在场' : '缺席');
-} catch (err) {
-    report('列出工具', false, err.message);
+} catch (error) {
+    report('列出工具', false, error.message);
 }
 
 // ---------------------------------------------------------------- identity
@@ -132,8 +132,8 @@ try {
     } else {
         report('whoami 认出 bilibili UID', /\b\d{5,}\b/.test(text), text.slice(0, 120));
     }
-} catch (err) {
-    report('whoami', false, err.message);
+} catch (error) {
+    report('whoami', false, error.message);
 }
 
 // ---------------------------------------------------------------- read
@@ -153,11 +153,11 @@ try {
             !res.isError &&
                 (typeof structured.source === 'string' ||
                     typeof structured.latestRevisionId === 'number'),
-            `返回 ${text.length} 字符: ${text.slice(0, 80).replace(/\n/g, ' ')}`,
+            `返回 ${text.length} 字符: ${text.slice(0, 80).replaceAll('\n', ' ')}`,
         );
     }
-} catch (err) {
-    report('get-page', false, err.message);
+} catch (error) {
+    report('get-page', false, error.message);
 }
 
 // ---------------------------------------------------------------- search
@@ -175,11 +175,11 @@ try {
         report(
             'search-page 有命中',
             hits > 0 || /结果|Result/i.test(text),
-            `${hits} 条: ${text.slice(0, 100).replace(/\n/g, ' ')}`,
+            `${hits} 条: ${text.slice(0, 100).replaceAll('\n', ' ')}`,
         );
     }
-} catch (err) {
-    report('search-page', false, err.message);
+} catch (error) {
+    report('search-page', false, error.message);
 }
 
 // ---------------------------------------------------------------- extension gate
@@ -202,8 +202,8 @@ try {
             text.slice(0, 150),
         );
     }
-} catch (err) {
-    report('smw-query', false, err.message);
+} catch (error) {
+    report('smw-query', false, error.message);
 }
 
 // ---------------------------------------------------------------- list-wikis
@@ -216,15 +216,16 @@ try {
 try {
     const res = await client.callTool({ name: 'list-wikis', arguments: {} });
     const text = textOf(res);
-    const total = res.structuredContent?.total ?? Number(text.match(/Total: (\d+)/)?.[1] ?? NaN);
-    const listed = res.structuredContent?.wikis?.length ?? NaN;
+    const total =
+        res.structuredContent?.total ?? Number(text.match(/Total: (\d+)/)?.[1] ?? Number.NaN);
+    const listed = res.structuredContent?.wikis?.length ?? Number.NaN;
     report(
         'list-wikis 默认分页',
         !res.isError && total > 0 && (Number.isNaN(listed) || listed < total),
         `Total: ${total}，本页 ${Number.isNaN(listed) ? '?' : listed} 条`,
     );
-} catch (err) {
-    report('list-wikis', false, err.message);
+} catch (error) {
+    report('list-wikis', false, error.message);
 }
 
 try {
@@ -235,8 +236,8 @@ try {
         !res.isError && text.includes(`Key: ${target.key}`),
         text.slice(0, 200).split('\n').join(' | '),
     );
-} catch (err) {
-    report('list-wikis query', false, err.message);
+} catch (error) {
+    report('list-wikis query', false, error.message);
 }
 
 try {
@@ -250,8 +251,8 @@ try {
         !res.isError && text.includes(`Total: ${configured}`),
         `${text.match(/Total: \d+/)?.[0] ?? '(无)'}（配置中 ${configured} 个）`,
     );
-} catch (err) {
-    report('list-wikis configuredOnly', false, err.message);
+} catch (error) {
+    report('list-wikis configuredOnly', false, error.message);
 }
 
 // ---------------------------------------------------------------- list-pages
@@ -271,11 +272,11 @@ try {
         report(
             'list-pages 列出命名空间页面',
             !res.isError && count > 0,
-            `${count} 条: ${text.slice(0, 100).replace(/\n/g, ' ')}`,
+            `${count} 条: ${text.slice(0, 100).replaceAll('\n', ' ')}`,
         );
     }
-} catch (err) {
-    report('list-pages', false, err.message);
+} catch (error) {
+    report('list-pages', false, error.message);
 }
 
 // ---------------------------------------------------------------- https only
@@ -298,8 +299,8 @@ try {
     }
     const addrs = await assertPublicDestination(target.apiUrl);
     report('https 仍放行', addrs.length > 0, `${addrs.length} 个地址`);
-} catch (err) {
-    report('https 校验', false, err.message);
+} catch (error) {
+    report('https 校验', false, error.message);
 }
 
 // ---------------------------------------------------------------- summary

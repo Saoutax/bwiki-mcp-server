@@ -50,7 +50,7 @@ const setProxyStoreStatsProvider = (
     // 空实现：OAuth 相关，本构建不含。
 };
 
-const __resetMetricsForTesting = (): void => {
+const resetMetricsForTesting = (): void => {
     // 空实现：保留以兼容上游测试接缝。
 };
 
@@ -65,6 +65,6 @@ export {
     recordStoreFlush,
     recordStoreFlushFailure,
     setProxyStoreStatsProvider,
-    __resetMetricsForTesting,
+    resetMetricsForTesting,
 };
 export type { RecordToolCallInput };

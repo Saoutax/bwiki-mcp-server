@@ -3,4 +3,4 @@
 # 阻止，故显式放行 esbuild（其 postinstall 校验平台二进制）。
 engineStrict: true
 allowBuilds:
-    esbuild: true
+  esbuild: true

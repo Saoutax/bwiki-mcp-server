@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import type { ErrorCategory } from '../errors/classifyError.ts';
+import type { ErrorCategory } from '../errors/classify-error.ts';
 import { monotonicNow } from './clock.ts';
 import { emitTelemetryEvent } from './logger.ts';
 import { recordToolCall } from './metrics.ts';

@@ -77,8 +77,8 @@ for (const [label, domain] of [
             /^\d{5,}$/.test(name ?? ''),
             `name=${name}`,
         );
-    } catch (err) {
-        report(`passport cookie 注入（${label}）`, false, err.message);
+    } catch (error) {
+        report(`passport cookie 注入（${label}）`, false, error.message);
     }
 }
 
@@ -87,8 +87,8 @@ for (const [label, domain] of [
 try {
     const name = await identityOf(botWith(stored.wikiCookie, new URL(API_URL).hostname));
     report('wikiCookie 单独即可认出 UID', /^\d{5,}$/.test(name ?? ''), `name=${name}`);
-} catch (err) {
-    report('wikiCookie 单独注入', false, err.message);
+} catch (error) {
+    report('wikiCookie 单独注入', false, error.message);
 }
 
 // ---------------------------------------------------------------- 3. write right
@@ -104,8 +104,8 @@ try {
     const user = info?.query?.userinfo;
     const canEdit = (user?.rights ?? []).includes('edit');
     report('具备 edit 权限', canEdit, `groups=${(user?.groups ?? []).join(',')}`);
-} catch (err) {
-    report('权限查询', false, err.message);
+} catch (error) {
+    report('权限查询', false, error.message);
 }
 
 // ---------------------------------------------------------------- 4. host isolation
@@ -126,8 +126,8 @@ try {
         sameHost.length > 0 && !otherHost.includes('SESSDATA'),
         `同 host 其他 wiki=${sameHost.includes('SESSDATA') ? '收到（正确，农场共用 host）' : '未收到'} 异域=${otherHost.length}字符`,
     );
-} catch (err) {
-    report('host 隔离检查', false, err.message);
+} catch (error) {
+    report('host 隔离检查', false, error.message);
 }
 
 // ---------------------------------------------------------------- summary

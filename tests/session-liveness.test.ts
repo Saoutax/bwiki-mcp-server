@@ -20,27 +20,28 @@
 import type { Mwn } from 'mwn';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isBilibiliUid, SessionExpiredError, sessionLiveness } from '../src/bwiki/liveness.ts';
+import { stubMwn } from './fixtures/wiki.ts';
 
 const WIKI_KEY = 'test-wiki';
 
 /** 一个 userinfo 报出所给内容的 bot 替身；传 Error 则抛出它。 */
 const fakeBot = (userinfo: unknown): Mwn =>
-    ({
+    stubMwn({
         userinfo: async () => {
             if (userinfo instanceof Error) {
                 throw userinfo;
             }
             return userinfo;
         },
-    }) as unknown as Mwn;
+    });
 
 /** 捕获断言抛出的错误，用于检查类型而不是只检查「有抛出」。 */
 const capture = async (promise: Promise<unknown>): Promise<unknown> => {
     try {
         await promise;
         return undefined;
-    } catch (err) {
-        return err;
+    } catch (error) {
+        return error;
     }
 };
 
@@ -96,12 +97,12 @@ describe('会话存活守卫', () => {
 
         // 第二次调用若重新探测并放行，就说明「判死」没有真正生效。
         let probedAgain = false;
-        const watchingBot = {
+        const watchingBot = stubMwn({
             userinfo: async () => {
                 probedAgain = true;
                 return { name: '100000000' };
             },
-        } as unknown as Mwn;
+        });
 
         const err = await capture(sessionLiveness.assertAlive(watchingBot, WIKI_KEY));
         expect(err).toBeInstanceOf(SessionExpiredError);

@@ -4,7 +4,7 @@ import type { ApiMoveParams } from 'types-mediawiki-api';
 import { z } from 'zod';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import type { PageWrites } from '../wikis/pageWrites.ts';
+import type { PageWrites } from '../wikis/page-writes.ts';
 import { buildPageUrl, formatEditComment } from '../wikis/utils.ts';
 
 const inputSchema = {

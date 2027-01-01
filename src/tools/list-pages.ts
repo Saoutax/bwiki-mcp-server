@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { TruncationInfo } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
-import { resolveSiteInfo } from '../wikis/siteInfo.ts';
+import { resolveSiteInfo } from '../wikis/site-info.ts';
 
 enum PageFilter {
     all = 'all',
@@ -37,7 +37,7 @@ const boundaryKey = (
     if (colon <= 0 || names === undefined) {
         return { key: value };
     }
-    const prefix = value.slice(0, colon).toLowerCase().replace(/ /g, '_');
+    const prefix = value.slice(0, colon).toLowerCase().replaceAll(' ', '_');
     const resolved = names[prefix];
     if (resolved === undefined) {
         return { key: value };
@@ -72,13 +72,13 @@ const inputSchema = {
             'Title to stop listing at, also included in the results. Takes the same forms as from. With direction=descending it is the lower bound instead.',
         ),
     direction: z
-        .nativeEnum(ListDirection)
+        .enum(ListDirection)
         .default(ListDirection.ascending)
         .describe(
             'Order in which titles are listed; descending starts at from and walks backwards',
         ),
     filter: z
-        .nativeEnum(PageFilter)
+        .enum(PageFilter)
         .default(PageFilter.all)
         .describe('Restrict the listing to redirects, to non-redirects, or to all pages'),
     limit: z
@@ -107,7 +107,7 @@ const listPages: Tool<typeof inputSchema> = {
         openWorldHint: true,
     },
     failureVerb: 'list pages',
-    target: a => (a.from !== undefined ? a.from : `namespace ${a.namespace}`),
+    target: a => a.from ?? `namespace ${a.namespace}`,
 
     async handle(
         { namespace, from, to, direction, filter, limit, continueFrom },
@@ -116,8 +116,7 @@ const listPages: Tool<typeof inputSchema> = {
         const mwn = await ctx.mwn();
 
         // 仅当边界带冒号时才需要命名空间表，避免无谓的一次 siteinfo 请求。
-        const needsNames =
-            (from !== undefined && from.includes(':')) || (to !== undefined && to.includes(':'));
+        const needsNames = from?.includes(':') === true || to?.includes(':') === true;
         const names = needsNames
             ? (await resolveSiteInfo(ctx, ctx.activeWiki.get().key)).namespaceNames
             : undefined;

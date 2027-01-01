@@ -1,26 +1,29 @@
 import { expect, it, vi } from 'vitest';
+import { DEFAULT_EDIT_SUMMARY } from '../src/config/edit-summary.ts';
 import { ResponseFormatterImpl } from '../src/results/response.ts';
 import { DEFAULT_CONTENT_MAX_BYTES } from '../src/results/truncation.ts';
-import type { ToolContext } from '../src/runtime/context.ts';
+import type { EditService } from '../src/services/edit-service.ts';
 import {
     getTemplateParameters,
     updateTemplateParameter,
 } from '../src/tools/template-parameters.ts';
-import { resolveSiteInfo } from '../src/wikis/siteInfo.ts';
-import { SiteInfoCacheImpl } from '../src/wikis/siteInfoCache.ts';
+import { SiteInfoCacheImpl } from '../src/wikis/site-info-cache.ts';
+import { resolveSiteInfo } from '../src/wikis/site-info.ts';
+import { stubMwn, testContext, wikiConfig } from './fixtures/wiki.ts';
+
 const selector = { title: 'Example', template: 'Box', latestId: 9, parameter: 'name' };
 const fixture = (content: string, invalid = false) => {
-    const submit = vi.fn(async () => ({
+    const submit = vi.fn<EditService['submit']>(async () => ({
         edit: { result: 'Success', title: 'Example', newrevid: 10 },
     }));
-    const read = vi.fn(async () => ({
+    const read = async () => ({
         invalid,
         revisions: [{ revid: 9, contentmodel: 'wikitext', content }],
-    }));
-    const ctx = {
-        mwn: async () => ({ read }),
+    });
+    const ctx = testContext({
+        mwn: async () => stubMwn({ read }),
         format: new ResponseFormatterImpl(),
-        activeWiki: { get: () => ({ key: 'demo' }) },
+        activeWiki: { get: () => ({ key: 'demo', config: wikiConfig }) },
         siteInfoCache: {
             isFresh: () => true,
             get: () => ({
@@ -31,9 +34,8 @@ const fixture = (content: string, invalid = false) => {
             }),
         },
         edit: { submit },
-        editSummary: { attribution: false },
-        moderation: { afterWrite: async () => undefined },
-    } as unknown as ToolContext;
+        editSummary: { ...DEFAULT_EDIT_SUMMARY, attribution: false },
+    });
     return { ctx, submit };
 };
 it('reads nested invocations in source order, excluding comments and nowiki', async () => {
@@ -121,14 +123,10 @@ it('caches partial site info only for the existing retry interval', async () => 
     const cache = new SiteInfoCacheImpl(() => time);
     const general = { server: 'https://example.org', articlepath: '/wiki/$1' };
     const request = vi
-        .fn()
+        .fn<() => Promise<unknown>>()
         .mockResolvedValueOnce({ query: { general } })
         .mockResolvedValueOnce({ query: { general, extensiontags: ['<ref>'] } });
-    const ctx = {
-        mwn: async () => ({ request }),
-        wikis: { get: () => undefined },
-        siteInfoCache: cache,
-    } as unknown as ToolContext;
+    const ctx = { ...testContext({ mwn: async () => stubMwn({ request }) }), siteInfoCache: cache };
     expect((await resolveSiteInfo(ctx, 'demo')).extensionTags).toBeUndefined();
     expect(cache.isFresh('demo')).toBe(true);
     time = 60001;

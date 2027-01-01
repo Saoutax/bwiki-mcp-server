@@ -1,6 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { inlineDiffToText } from '../results/diffFormat.ts';
+import { inlineDiffToText } from '../results/diff-format.ts';
 import { truncateByBytes } from '../results/truncation.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
@@ -81,6 +81,9 @@ const buildSideParams = (side: Side, args: ComparePagesArgs): Record<string, str
 
 // 传入文本的一侧 MediaWiki 不返回 fromsize/tosize，本地计算字节长度。
 // 标题/版本一侧若仍缺少数值（少见），留 undefined 而不报 0。
+const byteLength = (text: string | undefined): number | undefined =>
+    text !== undefined ? Buffer.byteLength(text, 'utf8') : undefined;
+
 const computeSideSizes = (
     compare: CompareResponse,
     args: ComparePagesArgs,
@@ -89,8 +92,6 @@ const computeSideSizes = (
     toSize?: number;
     sizeDelta?: number;
 } => {
-    const byteLength = (text: string | undefined): number | undefined =>
-        text !== undefined ? Buffer.byteLength(text, 'utf8') : undefined;
     const fromSize = compare.fromsize ?? byteLength(args.fromText);
     const toSize = compare.tosize ?? byteLength(args.toText);
     const sizeDelta =

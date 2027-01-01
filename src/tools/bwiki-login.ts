@@ -1,9 +1,9 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { Identity } from '../bwiki/identity.ts';
-import { loginMutex } from '../bwiki/loginGate.ts';
-import { loginViaOfficialPage } from '../bwiki/passportLogin.ts';
-import { DEFAULT_SESSION_FILE } from '../config/loadConfig.ts';
+import { loginMutex } from '../bwiki/login-gate.ts';
+import { loginViaOfficialPage } from '../bwiki/passport-login.ts';
+import { DEFAULT_SESSION_FILE } from '../config/load-config.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
 
@@ -62,7 +62,9 @@ const bwikiLogin: Tool<typeof inputSchema> = {
             );
         }
         const apiUrl = `${wiki.server}${wiki.scriptpath}/api.php`;
-        const sessionFile = wiki.passportSessionFile || DEFAULT_SESSION_FILE;
+        const sessionFile = wiki.passportSessionFile?.length
+            ? wiki.passportSessionFile
+            : DEFAULT_SESSION_FILE;
 
         // 与登录门共用一把锁：同一时刻只开一个登录窗口，避免两个浏览器抢登录。
         const persist = ctx.loginGate.sessionWriter();

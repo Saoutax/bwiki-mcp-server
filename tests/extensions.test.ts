@@ -13,8 +13,13 @@ import {
 } from '../src/tools/extensions/index.ts';
 import type { ExtensionPack } from '../src/tools/extensions/types.ts';
 
-const fakeTool = (name: string): ExtensionPack['tools'][number] =>
-    ({ name }) as unknown as ExtensionPack['tools'][number];
+const fakeTool = (name: string): ExtensionPack['tools'][number] => ({
+    name,
+    description: name,
+    inputSchema: {},
+    annotations: { readOnlyHint: true },
+    handle: async () => ({ content: [] }),
+});
 
 const pack = (overrides: Partial<ExtensionPack> & { id: string }): ExtensionPack => ({
     extensionNames: [],
@@ -61,13 +66,13 @@ describe('extensionErrorVocabulary', () => {
     });
 });
 
-describe('assertWikiGatesNameOwnTools', () => {
-    const gate = (tools: string[]): NonNullable<ExtensionPack['wikiGate']> => ({
-        tools,
-        isSatisfied: () => true,
-        refusal: (wikiKey: string) => `${wikiKey} lacks the extension`,
-    });
+const gate = (tools: string[]): NonNullable<ExtensionPack['wikiGate']> => ({
+    tools,
+    isSatisfied: () => true,
+    refusal: (wikiKey: string) => `${wikiKey} lacks the extension`,
+});
 
+describe('assertWikiGatesNameOwnTools', () => {
     it('门槛声明的工具属于该包时通过', () => {
         const owner = pack({
             id: 'pack-a',

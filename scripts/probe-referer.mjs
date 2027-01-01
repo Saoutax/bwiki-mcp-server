@@ -62,13 +62,13 @@ const probe = async ({ label, referer }) => {
             ms: Date.now() - started,
             detail: ok ? '正常 JSON' : String(res.data ?? '').slice(0, 120),
         };
-    } catch (err) {
+    } catch (error) {
         return {
             label,
-            status: err.response?.status ?? 'no-response',
+            status: error.response?.status ?? 'no-response',
             ok: false,
             ms: Date.now() - started,
-            detail: String(err.message).slice(0, 120),
+            detail: String(error.message).slice(0, 120),
         };
     }
 };

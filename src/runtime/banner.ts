@@ -1,8 +1,8 @@
-import type { EditSummarySettings } from '../config/editSummary.ts';
-import type { ActiveWiki } from '../wikis/activeWiki.ts';
-import type { UploadDirs } from '../wikis/uploadDirs.ts';
-import type { WikiRegistry } from '../wikis/wikiRegistry.ts';
-import { classifyAuthShape } from './authShape.ts';
+import type { EditSummarySettings } from '../config/edit-summary.ts';
+import type { ActiveWiki } from '../wikis/active-wiki.ts';
+import type { UploadDirs } from '../wikis/upload-dirs.ts';
+import type { WikiRegistry } from '../wikis/wiki-registry.ts';
+import { classifyAuthShape } from './auth-shape.ts';
 import { SERVER_VERSION } from './constants.ts';
 import { logger } from './logger.ts';
 

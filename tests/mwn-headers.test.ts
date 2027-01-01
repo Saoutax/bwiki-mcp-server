@@ -8,8 +8,7 @@
  * 只有请求头的组装逻辑在被测：请求不出本机，也不碰 BWiki。
  */
 
-import { createServer } from 'node:http';
-import type { IncomingHttpHeaders, Server } from 'node:http';
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import { Mwn } from 'mwn';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refererFor, USER_AGENT } from '../src/runtime/constants.ts';
@@ -71,9 +70,7 @@ describe('出站请求头', () => {
 
     it('Referer 指向同一 wiki', () => {
         const { port } = new URL(apiUrl);
-        expect(String(headersOfLastRequest().referer ?? '')).toBe(
-            `http://127.0.0.1:${port}/example/`,
-        );
+        expect(headersOfLastRequest().referer).toBe(`http://127.0.0.1:${port}/example/`);
     });
 
     it('refererFor 对 BWiki 地址推导正确', () => {
