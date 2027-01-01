@@ -184,6 +184,9 @@ importers:
       types-mediawiki-api:
         specifier: ^2.1.0
         version: 2.2.0
+      wikiparser-template:
+        specifier: 2.4.0
+        version: 2.4.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -1797,6 +1800,9 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
+  wikiparser-template@2.4.0:
+    resolution: {integrity: sha512-wNwoc4MCFDYJl1ErY1tqoLega3TiJAY/PwA3eQL4lHy/4lJIrEBCmTYl49pAV13kcXdbOHtHaxZW7XMZ+ApMyQ==}
+
   wrap-ansi@9.0.2:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
@@ -3085,6 +3091,8 @@ snapshots:
       isexe: 2.0.0
 
   why-is-node-running@3.2.1: {}
+
+  wikiparser-template@2.4.0: {}
 
   wrap-ansi@9.0.2:
     dependencies:

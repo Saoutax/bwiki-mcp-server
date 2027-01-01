@@ -22,6 +22,7 @@ type SiteInfo = {
      * 站点视为内容的命名空间 ID（$wgContentNamespaces），升序。
      * siteinfo 未报告时缺省。
      */
+    extensionTags?: readonly string[] | undefined;
     contentNamespaces?: readonly number[];
     /**
      * 命名空间名与别名到 ID 的映射，键已按 MediaWiki 规则归一化

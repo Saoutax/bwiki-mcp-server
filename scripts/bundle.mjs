@@ -18,7 +18,19 @@ import { build } from 'esbuild';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
+// Keep licensing and matching source information with the standalone download.
+const notices = [
+    'LICENSE',
+    'LICENSES/aspd199-MIT.txt',
+    'src/LICENSE',
+    'LICENSES/wikiparser-template.txt',
+]
+    .map(path => readFileSync(join(root, path), 'utf8'))
+    .join('\n');
+const source = `BWiki MCP Server: GPL-3.0-or-later. Source and build inputs: https://github.com/Saoutax/bwiki-mcp-server/tree/v${version}. WikiParser-Template 2.4.0 source: https://github.com/bhsd-harry/wikiparser-node/tree/9b1b579bfac60dc144c35abdc8b05d53352ded5d.`;
+
 const result = await build({
+    banner: { js: '/* ' + source + '\n' + notices.replaceAll('*/', '* /') + ' */' },
     // 相对路径一律以仓库根为基准，避免从其他目录调用时解析错位。
     absWorkingDir: root,
     entryPoints: ['src/stdio.ts'],

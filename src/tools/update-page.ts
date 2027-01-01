@@ -330,7 +330,7 @@ const submitEdit = async (
     ctx: ToolContext,
     mwn: Mwn,
     params: Record<string, string | number | boolean>,
-    args: UpdatePageArgs,
+    args: Pick<UpdatePageArgs, 'title' | 'bot'>,
 ): Promise<CallToolResult> => {
     const response =
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- mwn API response shape; trusted at this boundary
@@ -496,4 +496,4 @@ const updatePage: Tool<typeof inputSchema> = {
     },
 };
 
-export { updatePage };
+export { submitEdit, updatePage };
