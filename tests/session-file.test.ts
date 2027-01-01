@@ -5,7 +5,7 @@
  */
 
 import { existsSync } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -59,12 +59,15 @@ describe('writeSessionFile', () => {
 
     it('写入失败时清掉临时文件并抛出原错误', async () => {
         const file = join(dir, 'session.json');
-        // 循环引用让 JSON.stringify 抛错：已生成临时文件名但未写入内容。
-        const circular = record();
-        Object.assign(circular, { self: circular });
+        // Rename a real temporary file onto an occupied directory: it must fail
+        // after writeFile succeeds, independent of platform permission handling.
+        await mkdir(file);
+        await writeFile(join(file, 'sentinel'), 'keep');
 
-        await expect(writeSessionFile(file, circular)).rejects.toThrow(/circular/i);
-        expect(await readdir(dir)).toEqual([]);
+        await expect(writeSessionFile(file, record())).rejects.toThrow(/rename/i);
+        expect(await readdir(dir)).toEqual(['session.json']);
+        expect(await readdir(file)).toEqual(['sentinel']);
+        expect(await readFile(join(file, 'sentinel'), 'utf8')).toBe('keep');
     });
 
     it.skipIf(process.platform === 'win32')('文件权限为 0600，目录权限为 0700', async () => {

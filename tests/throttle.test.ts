@@ -109,11 +109,18 @@ describe('冷却', () => {
         const pending = throttle.run(async () => {
             sent = true;
         }, controller.signal);
-        const outcome = pending.catch((error: unknown) => error);
+        let settled = false;
+        const outcome = pending
+            .catch((error: unknown) => error)
+            .finally(() => {
+                settled = true;
+            });
 
         await vi.advanceTimersByTimeAsync(0);
-        controller.abort();
-        expect(await outcome).toBeInstanceOf(Error);
+        expect(settled).toBe(false);
+        const reason = new Error('cooldown cancelled');
+        controller.abort(reason);
+        expect(await outcome).toBe(reason);
         expect(sent).toBe(false);
     });
 
@@ -138,13 +145,21 @@ describe('冷却', () => {
                     return 'sent';
                 }),
         );
-        const outcome = pending.catch((error: unknown) => error);
+        let settled = false;
+        const outcome = pending
+            .catch((error: unknown) => error)
+            .finally(() => {
+                settled = true;
+            });
 
-        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(149_999);
         expect(sent).toBe(false);
-        // 预算信号先中止：不能等满 180s 冷却。
-        controller.abort();
-        expect(await outcome).toBeInstanceOf(Error);
+        expect(settled).toBe(false);
+        // Reach the simulated caller deadline (150s), before the cooldown ends.
+        const reason = new Error('request budget exhausted');
+        setTimeout(() => controller.abort(reason), 1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(await outcome).toBe(reason);
         expect(sent).toBe(false);
     });
 });
