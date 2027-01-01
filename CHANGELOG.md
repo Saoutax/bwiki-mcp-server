@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/Saoutax/bwiki-mcp-server/compare/v1.3.0...v1.4.0) (2027-01-01)
+
+
+### Features
+
+* read and edit template parameters with WikiParser ([#31](https://github.com/Saoutax/bwiki-mcp-server/issues/31)) ([7e82faa](https://github.com/Saoutax/bwiki-mcp-server/commit/7e82faae1a3c387c7318db8cd4460dd27ecfe241))
+
+
+### Bug Fixes
+
+* bound template parsing and refresh incomplete site metadata ([4e86214](https://github.com/Saoutax/bwiki-mcp-server/commit/4e86214eabfb5072c36bd4f11ad3d2ee72149cfb))
+* handle incomplete diffs and malformed upstream responses ([59c5bcc](https://github.com/Saoutax/bwiki-mcp-server/commit/59c5bcc84fd4eb247f3d475f1c605c841ea59ada))
+* keep BWiki tool results consistent with session and page state ([#30](https://github.com/Saoutax/bwiki-mcp-server/issues/30)) ([d1ce233](https://github.com/Saoutax/bwiki-mcp-server/commit/d1ce2332fe1ee4d887a6cc6d2acf4646239fc563))
+
 ## [1.3.0](https://github.com/Saoutax/bwiki-mcp-server/compare/v1.2.1...v1.3.0) (2026-11-27)
 
 
