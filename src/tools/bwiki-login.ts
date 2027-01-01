@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { Identity } from '../bwiki/identity.ts';
 import { loginMutex } from '../bwiki/loginGate.ts';
 import { loginViaOfficialPage } from '../bwiki/passportLogin.ts';
-import { writeSessionFile } from '../bwiki/sessionFile.ts';
 import { DEFAULT_SESSION_FILE } from '../config/loadConfig.ts';
 import type { ToolContext } from '../runtime/context.ts';
 import type { Tool } from '../runtime/tool.ts';
@@ -66,6 +65,7 @@ const bwikiLogin: Tool<typeof inputSchema> = {
         const sessionFile = wiki.passportSessionFile || DEFAULT_SESSION_FILE;
 
         // 与登录门共用一把锁：同一时刻只开一个登录窗口，避免两个浏览器抢登录。
+        const persist = ctx.loginGate.sessionWriter();
         const started = loginMutex.tryRun(async () => loginViaOfficialPage());
         if (started === null) {
             return ctx.format.conflict(
@@ -80,14 +80,15 @@ const bwikiLogin: Tool<typeof inputSchema> = {
         const identity = new Identity(apiUrl);
         const established = await identity.establish(result.cookie);
 
-        await writeSessionFile(sessionFile, {
+        const saved = await persist(sessionFile, {
             passportCookie: result.cookie,
             wikiCookie: established.wikiCookie,
             userId: established.name,
             savedAt: Date.now(),
         });
-        // 通知登录门：会话已就绪，后续调用无需再走登录门。
-        ctx.loginGate.markAuthenticated(established.name);
+        if (!saved) {
+            return ctx.format.conflict('登录期间已登出，本次会话未保留。');
+        }
         ctx.logger.info(
             `bwiki-login: logged in as ${established.name}, session written to ${sessionFile}`,
         );

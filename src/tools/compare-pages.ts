@@ -79,19 +79,6 @@ const buildSideParams = (side: Side, args: ComparePagesArgs): Record<string, str
     return {};
 };
 
-const detectChanged = (compare: CompareResponse, diffText: string): boolean => {
-    if (compare.fromrevid !== undefined && compare.torevid !== undefined) {
-        return compare.fromrevid !== compare.torevid;
-    }
-    if (compare.body !== undefined) {
-        return diffText.length > 0;
-    }
-    if (compare.diffsize !== undefined) {
-        return compare.diffsize > 0;
-    }
-    return (compare.fromsize ?? 0) !== (compare.tosize ?? 0);
-};
-
 // 传入文本的一侧 MediaWiki 不返回 fromsize/tosize，本地计算字节长度。
 // 标题/版本一侧若仍缺少数值（少见），留 undefined 而不报 0。
 const computeSideSizes = (
@@ -131,7 +118,8 @@ const buildPayload = (
     includeDiff: boolean,
 ): Record<string, unknown> => {
     const diffText = compare.body ? inlineDiffToText(compare.body) : '';
-    const changed = detectChanged(compare, diffText);
+    const changed =
+        compare.body !== undefined ? compare.body.length > 0 : (compare.diffsize ?? 0) > 0;
     const { fromSize, toSize, sizeDelta } = computeSideSizes(compare, args);
     const payload: Record<string, unknown> = {
         changed,
