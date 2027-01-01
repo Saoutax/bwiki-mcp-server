@@ -219,38 +219,29 @@ const getPage: Tool<typeof inputSchema> = {
     },
 };
 
-/**
- * 读取当前账号在页面上的待审版本。
- *
- * includePending 是辅助信息，请求失败时按没有待审版本处理，不让整次读取失败。
- */
 const readPending = async (
     ctx: ToolContext,
     mwn: Mwn,
     title: string,
     section: number | undefined,
 ): Promise<PendingPayload | undefined> => {
-    try {
-        const pending = await ctx.moderation.pending(mwn, title, section);
-        if (pending === undefined) {
-            return undefined;
-        }
-        const truncated = truncateByBytes(pending.wikitext);
-        return {
-            wikitext: truncated.text,
-            ...(pending.comment !== undefined ? { comment: pending.comment } : {}),
-            ...(truncated.truncated
-                ? {
-                      truncation: {
-                          returnedBytes: truncated.returnedBytes,
-                          totalBytes: truncated.totalBytes,
-                      },
-                  }
-                : {}),
-        };
-    } catch {
+    const pending = await ctx.moderation.pending(mwn, title, section);
+    if (pending === undefined) {
         return undefined;
     }
+    const truncated = truncateByBytes(pending.wikitext);
+    return {
+        wikitext: truncated.text,
+        ...(pending.comment !== undefined ? { comment: pending.comment } : {}),
+        ...(truncated.truncated
+            ? {
+                  truncation: {
+                      returnedBytes: truncated.returnedBytes,
+                      totalBytes: truncated.totalBytes,
+                  },
+              }
+            : {}),
+    };
 };
 
 export { getPage };

@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fetchGuardedBytes } from '../src/httpFetch.ts';
+import { ResponseFormatterImpl } from '../src/results/response.ts';
+import type { ToolContext } from '../src/runtime/context.ts';
+import { comparePages } from '../src/tools/compare-pages.ts';
+import { getFileData } from '../src/tools/get-file-data.ts';
+
+vi.mock('../src/httpFetch.ts', async importOriginal => ({
+    ...(await importOriginal<typeof import('../src/httpFetch.ts')>()),
+    fetchGuardedBytes: vi.fn(),
+}));
+
+const context = (reply: unknown): ToolContext =>
+    ({
+        activeWiki: { get: () => ({ key: 'test' }) },
+        mwn: async () => ({ request: async () => reply }),
+        siteInfoCache: {
+            get: () => ({ server: 'https://wiki.test', articlepath: '/wiki/$1' }),
+            isFresh: () => true,
+        },
+        format: new ResponseFormatterImpl(),
+    }) as unknown as ToolContext;
+
+describe('compare-pages compares content, not revision IDs', () => {
+    it.each([
+        [true, { body: '' }, false],
+        [false, { diffsize: 0 }, false],
+        [false, { diffsize: 5 }, true],
+    ] as const)('reports changed=%s for %j', async (includeDiff, diff, changed) => {
+        const result = await comparePages.handle(
+            { fromRevision: 5, toRevision: 7, includeDiff },
+            context({ compare: { fromrevid: 5, torevid: 7, fromsize: 3, tosize: 3, ...diff } }),
+        );
+        expect(result.structuredContent).toMatchObject({ changed });
+    });
+});
+
+it('rejects an HTML response to an image request, despite the original image metadata', async () => {
+    vi.mocked(fetchGuardedBytes).mockResolvedValue({
+        bytes: Buffer.from('not an image'),
+        contentType: 'text/html',
+    });
+    const ctx = context({
+        query: {
+            pages: [
+                {
+                    title: 'File:A.png',
+                    imageinfo: [{ mime: 'image/png', thumburl: 'https://cdn.test/thumb.png' }],
+                },
+            ],
+        },
+    });
+    const result = await getFileData.handle({ title: 'A.png', format: 'image' }, ctx);
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toMatchObject({
+        type: 'text',
+        text: expect.stringContaining('text/html'),
+    });
+});

@@ -271,39 +271,23 @@ describe('get-page 的 includePending', () => {
         expect(requests).toHaveLength(0);
     });
 
-    it('待审查询失败时仍返回实时页面', async () => {
+    it('reports a failed pending lookup instead of claiming the page is missing', async () => {
         const mwn = {
-            read: async () => ({
-                pageid: 1,
-                title: 'Page',
-                revisions: [
-                    {
-                        revid: 2,
-                        timestamp: '2026-01-01T00:00:00Z',
-                        contentmodel: 'wikitext',
-                        size: 4,
-                        content: 'live',
-                    },
-                ],
-            }),
             request: async () => {
                 throw new Error('preload failed');
             },
         } as unknown as Mwn;
-        const result = await getPage.handle(
-            {
-                title: 'Page',
-                content: ContentFormat.source,
-                metadata: false,
-                section: undefined,
-                includePending: true,
-            },
-            makeCtx(mwn),
-        );
-
-        expect(result.isError).toBeUndefined();
-        expect(payloadOf(result).source).toBe('live');
-        expect('pending' in payloadOf(result)).toBe(false);
+        await expect(
+            getPage.handle(
+                {
+                    title: 'Page',
+                    content: ContentFormat.source,
+                    metadata: false,
+                    includePending: true,
+                },
+                makeCtx(mwn),
+            ),
+        ).rejects.toThrow('preload failed');
     });
 });
 
